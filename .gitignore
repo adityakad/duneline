@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.log
+*.blend1
+.claude/settings.local.json
+shots
+
+blender/.cache
+__pycache__
