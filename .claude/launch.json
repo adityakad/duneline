@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "duneline", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5178 },
+    { "name": "duneline-built", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview"], "port": 5179 }
+  ]
+}

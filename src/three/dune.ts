@@ -2,7 +2,7 @@
 // They must match, because the car's wheels follow the same ground the eye sees.
 
 export const DUNE_GLSL = /* glsl */ `
-float ridge(float t) { return 1.0 - abs(sin(t)); }
+float ridge(float t) { return max(1.0 - abs(sin(t)), 0.0001); }
 float duneRaw(vec2 p) {
   float w = sin(p.y * 0.043 + 1.3) * 1.7 + sin(p.x * 0.031 + p.y * 0.019) * 1.3;
   float a = pow(ridge(p.x * 0.052 + w * 0.55), 1.5);
@@ -13,7 +13,7 @@ float duneRaw(vec2 p) {
 float track(float x) { return sin(x * 0.42) * 0.055 + sin(x * 0.97 + 1.0) * 0.028; }
 `
 
-const ridge = (t: number) => 1 - Math.abs(Math.sin(t))
+const ridge = (t: number) => Math.max(1 - Math.abs(Math.sin(t)), 0.0001)
 export function duneRaw(x: number, y: number) {
   const w = Math.sin(y * 0.043 + 1.3) * 1.7 + Math.sin(x * 0.031 + y * 0.019) * 1.3
   const a = Math.pow(ridge(x * 0.052 + w * 0.55), 1.5)
@@ -31,9 +31,9 @@ vec3 skyColor(vec3 d) {
   vec3 zenith = vec3(0.010, 0.010, 0.040);
   vec3 mid = mix(vec3(0.050, 0.030, 0.110), vec3(0.150, 0.036, 0.110), s);
   vec3 low = mix(vec3(0.130, 0.060, 0.150), vec3(0.960, 0.250, 0.075), pow(s, 2.2));
-  vec3 c = mix(low, mid, smoothstep(0.0, 0.20, h));
-  c = mix(c, zenith, smoothstep(0.10, 0.62, h));
+  vec3 c = mix(low, mid, smoothstep(0.0, 0.15, h));
+  c = mix(c, zenith, smoothstep(0.07, 0.40, h));
   float a = max(dot(d, uSun), 0.0);
-  return c + vec3(1.0, 0.42, 0.13) * (pow(a, 10.0) * 0.20 + pow(a, 90.0) * 0.55);
+  return c + vec3(1.0, 0.42, 0.13) * (pow(a, 14.0) * 0.13 + pow(a, 120.0) * 0.40);
 }
 `

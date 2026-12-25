@@ -9,7 +9,7 @@ const OUT = /* glsl */ `
 #include <colorspace_fragment>
 `
 
-export const SUN = new Vector3(0.80, 0.055, -0.60).normalize()
+export const SUN = new Vector3(0.90, 0.052, -0.42).normalize()
 
 export interface WorldOptions {
   /** Driving across open dunes, or parked inside raked rings */
@@ -64,7 +64,7 @@ export class World {
           c += vec3(0.62, 0.17, 0.10) * pow(band, 7.0) * soft * smoothstep(0.03, 0.09, d.y) * smoothstep(0.30, 0.12, d.y) * (0.10 + 0.42 * s * s);
           // the sun's disc
           float a = dot(d, uSun);
-          c += vec3(5.2, 2.1, 0.62) * smoothstep(0.99895, 0.99918, a);
+          c += vec3(4.6, 1.7, 0.42) * smoothstep(0.99895, 0.99918, a);
           // stars, only where the sky has gone dark
           vec3 g = d * 190.0; vec3 id = floor(g);
           float star = step(0.9968, hash(id)) * smoothstep(0.34, 0.0, length(fract(g) - 0.5));
@@ -172,7 +172,7 @@ export class World {
           float l = lines(v, 0.35 + near * 0.9);
           vec3 lineColor = mix(vec3(0.62, 0.15, 0.22), vec3(1.0, 0.50, 0.20), clamp(vRise * 0.22 + 0.42 + sun, 0.0, 1.0));
           lineColor = mix(lineColor, vec3(1.0, 0.74, 0.44), near * 0.8);
-          c += lineColor * l * (0.30 + 0.55 * sun + near * 1.15 + back * 0.35) * smoothstep(120.0, 12.0, dist);
+          c += lineColor * l * (0.30 + 0.55 * sun + near * 1.15 + back * 0.35) * smoothstep(120.0, 12.0, dist) * mix(smoothstep(17.0, 8.0, length(p)), 1.0, uDrive);
           // finer wind ripples between the lines, close up
           c *= 1.0 + 0.10 * sin(v * 6.283 * 5.0) * (1.0 - smoothstep(0.05, 0.16, fwidth(v))) ;
 
@@ -182,8 +182,8 @@ export class World {
 
           // headlamps on the sand ahead
           vec2 b = p - vec2(-2.2, 0.0); float ahead = -b.x;
-          float pool = exp(-pow(b.y / (0.75 + ahead * 0.20), 2.0)) * smoothstep(0.0, 1.8, ahead) * exp(-ahead * 0.15);
-          c += vec3(1.0, 0.80, 0.55) * pool * uBeam * 0.62 * (0.55 + l * 0.8) * step(0.01, uCars[0].z);
+          float pool = exp(-pow(b.y / (0.85 + ahead * 0.16), 2.0)) * smoothstep(-0.2, 0.9, ahead) * exp(-ahead * 0.42);
+          c += vec3(1.0, 0.44, 0.24) * pool * uBeam * 0.42 * (0.55 + l * 0.8) * step(0.01, uCars[0].z);
 
           float haze = 1.0 - exp(-pow(dist * 0.0125, 1.5));
           c = mix(c, skyColor(normalize(vec3(view.x, 0.012, view.z))), clamp(haze, 0.0, 1.0));

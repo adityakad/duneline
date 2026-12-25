@@ -1,0 +1,60 @@
+import { FEATURES, VARIANTS, rupees, shortName, type FeatureId, type PriceBasis, type Variant } from '../data'
+import { useCount } from './hooks'
+
+export const BASIS: Record<PriceBasis, string> = { ex: 'ex-showroom', road: 'on-road' }
+
+/** A price that counts up. Screen readers get the final figure only. */
+export function Rupees({ value, active = true, sign = false }: { value: number; active?: boolean; sign?: boolean }) {
+  const n = useCount(value, active)
+  const pre = sign && value > 0 ? '+' : ''
+  return (
+    <span className="num">
+      <span aria-hidden="true">{pre}{rupees(n)}</span>
+      <span className="sr">{pre}{rupees(value)}</span>
+    </span>
+  )
+}
+
+/** "18-inch alloy wheels", "Dual-zone AC", "Rear camera" */
+export function featureName(v: Variant, id: FeatureId): string {
+  const x = v.features[id]
+  if (typeof x !== 'string') return FEATURES[id].label
+  switch (id) {
+    case 'airbags': case 'speakers': return x
+    case 'wheels': return x.endsWith('inch') ? `${x} wheels` : `${x} wheels`
+    case 'ac': return `${x} AC`
+    default: return `${x} ${FEATURES[id].label.toLowerCase()}`
+  }
+}
+
+export function BasisToggle({ value, onChange, name }: { value: PriceBasis; onChange: (b: PriceBasis) => void; name: string }) {
+  return (
+    <fieldset className="toggle">
+      <legend className="sr">Which price to show</legend>
+      {(['ex', 'road'] as const).map((b) => (
+        <label key={b} className={value === b ? 'on' : ''}>
+          <input type="radio" name={name} checked={value === b} onChange={() => onChange(b)} />
+          {b === 'ex' ? 'Ex-showroom' : 'On-road'}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+export function VariantSelect({ id, label, value, onChange, basis, empty, taken = [] }: {
+  id: string; label: string; value: string; onChange: (id: string) => void; basis: PriceBasis; empty?: string; taken?: string[]
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        {empty && <option value="">{empty}</option>}
+        {VARIANTS.map((v) => (
+          <option key={v.id} value={v.id} disabled={taken.includes(v.id)}>
+            {shortName(v)}, {rupees(basis === 'ex' ? v.ex : v.road)}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
