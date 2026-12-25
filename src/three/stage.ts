@@ -176,7 +176,7 @@ export class View {
     this.scene.environmentIntensity = 1.25
     const sun = new DirectionalLight(0xff9a55, 1.15)
     sun.position.copy(SUN).multiplyScalar(20).setY(4.5)
-    const key = new DirectionalLight(0xe2d6ec, 2.7)
+    const key = new DirectionalLight(0xe6d4dc, 2.1)
     key.position.set(-7, 6, 9)
     this.scene.add(sun, key, new HemisphereLight(0x4a3f8a, 0x40160c, 0.55))
     if (this.mode === 'line') this.camera.fov = 26

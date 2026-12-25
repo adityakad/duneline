@@ -110,8 +110,8 @@ export function Explorer({ basis, setBasis, picked, setPicked, compare, toggleCo
                     {v.engine === 'hyb' && <span className="intro">{offerOpen ? 'Introductory price' : 'Introductory price, offer ended 31 Dec 2026'}</span>}
                   </button>
                   <button
-                    type="button" className="add" aria-pressed={inCompare} disabled={!inCompare && compare.length >= 3}
-                    aria-label={`${inCompare ? 'Remove' : 'Add'} ${shortName(v)} ${inCompare ? 'from' : 'to'} comparison`}
+                    type="button" className="add" data-on={inCompare || undefined} disabled={!inCompare && compare.length >= 3}
+                    aria-label={inCompare ? `Added ${shortName(v)}. Remove from comparison` : `Compare ${shortName(v)}`}
                     title={!inCompare && compare.length >= 3 ? 'You can compare three at a time' : undefined}
                     onClick={() => toggleCompare(v.id)}
                   >{inCompare ? 'Added' : 'Compare'}</button>

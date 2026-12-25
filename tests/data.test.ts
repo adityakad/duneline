@@ -111,11 +111,19 @@ test('upgrade: Iconic DCT to Hybrid Techno loses ADAS for certain and has no tor
   assert.deepEqual(u.dropped.find((d) => d.id === 'esc'), { id: 'esc', ruledOut: false })
 })
 
+test('upgrade: a feature the hybrid list never mentions is not called a gain', () => {
+  const u = upgrade(v('h-techno-hyb-auto'), v('iconic-p13-dct'), 'ex')
+  assert.ok(u.unconfirmed.includes('esc'))
+  assert.ok(!u.gains.includes('esc'))
+  // the hybrid's sources do rule these two out
+  assert.deepEqual(new Set(u.gains), new Set(['adas', 'cam360']))
+})
+
 test('upgrade: swapping the two cars mirrors the answer', () => {
   for (const a of VARIANTS) for (const b of VARIANTS) {
     const ab = upgrade(a, b, 'road'), ba = upgrade(b, a, 'road')
     assert.equal(ab.diff + ba.diff, 0)
-    assert.deepEqual(ab.gains, ba.dropped.map((d) => d.id))
+    assert.deepEqual(new Set([...ab.gains, ...ab.unconfirmed]), new Set(ba.dropped.map((d) => d.id)))
     assert.equal(ab.changes.length, ba.changes.length)
   }
 })

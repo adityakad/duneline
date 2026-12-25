@@ -1,6 +1,6 @@
 // Step 3: shrink the exported car for the web, and make a lighter copy for phones.
 //   node scripts/pack-model.mjs
-import { mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dedup, prune, weld, simplify, reorder, quantize, meshopt } from '@gltf-transform/functions'
@@ -24,3 +24,6 @@ for (const [file, ratio] of [['car.glb', 1], ['car-lite.glb', 0.42]]) {
   const verts = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, p) => n + p.getAttribute('POSITION').getCount(), 0)
   console.log(file, verts, 'points', Math.round(count(doc)), 'triangles', (statSync(`public/model/${file}`).size / 1024).toFixed(0), 'KB')
 }
+
+// the soft shadow under the car
+copyFileSync('blender/.cache/shadow.png', 'public/model/shadow.png')

@@ -73,7 +73,7 @@ export function Compare({ ids, setIds, basis, setBasis }: { ids: string[]; setId
             if (!rows.length) return null
             return (
               <div role="rowgroup" key={g.name} className="group">
-                <div role="row" className="row title"><h3 role="columnheader">{g.name}</h3></div>
+                <div role="row" className="row title"><div role="columnheader"><h3>{g.name}</h3></div></div>
                 {rows.map((r) => (
                   <div role="row" className="row" key={r.key} data-diff={r.differs || undefined}>
                     <span role="rowheader">{r.label}</span>

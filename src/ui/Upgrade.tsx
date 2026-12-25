@@ -20,7 +20,7 @@ export function Upgrade({ from, to, setFrom, setTo, basis, setBasis }: {
     u.hp ? signed(u.hp, 'hp') : null,
     a.engine === b.engine ? null : u.nm === null ? 'Torque change not listed' : signed(u.nm, 'Nm'),
   ].filter(Boolean)
-  const nothing = !u.gains.length && !u.changes.length && !engine.length
+  const nothing = !u.gains.length && !u.unconfirmed.length && !u.dropped.length && !u.changes.length && !engine.length
 
   return (
     <section id="upgrade" className="upgrade" aria-labelledby="upgrade-title">
@@ -41,6 +41,11 @@ export function Upgrade({ from, to, setFrom, setTo, basis, setBasis }: {
           <p className="route"><strong>{shortName(a)}</strong> to <strong>{shortName(b)}</strong>, {BASIS[basis]}</p>
           {engine.length > 0 && <><h3>Engine and gearbox</h3><ul className="plain">{engine.map((e) => <li key={e}>{e}</li>)}</ul></>}
           {u.gains.length > 0 && <><h3>You gain</h3><ul className="chips">{u.gains.map((id) => chip(id, featureName(b, id)))}</ul></>}
+          {u.unconfirmed.length > 0 && <>
+            <h3>Listed for {shortName(b)} only</h3>
+            <ul className="chips">{u.unconfirmed.map((id) => chip(id, featureName(b, id)))}</ul>
+            <p className="fine">Our sources don’t say whether {shortName(a)} has these.</p>
+          </>}
           {u.changes.length > 0 && <><h3>You swap</h3><ul className="chips">{u.changes.map((c) => chip(c.id, `${FEATURES[c.id].label}: ${c.from} to ${c.to}`))}</ul></>}
           {u.dropped.length > 0 && <>
             <h3>Not on the {shortName(b)} list</h3>

@@ -48,7 +48,7 @@ export function App() {
           <div>
             <h2>About this site</h2>
             <p>This is an unofficial guide. It isn’t made, approved or sponsored by Renault. Renault and Duster are names that belong to their owner.</p>
-            <p>The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Renault colour. Small details may differ from the car you see at a dealer, so go by the feature lists.</p>
+            <p>The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Renault colour. Small details may differ from the car you see at a dealer, so go by the feature lists. The parts you see inside are a simple diagram.</p>
           </div>
         </div>
       </footer>

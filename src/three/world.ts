@@ -181,8 +181,9 @@ export class World {
           c *= ls * mix(0.10, 1.0, ao * ao);
 
           // headlamps on the sand ahead
-          vec2 b = p - vec2(-2.2, 0.0); float ahead = -b.x;
-          float pool = exp(-pow(b.y / (0.85 + ahead * 0.16), 2.0)) * smoothstep(-0.2, 0.9, ahead) * exp(-ahead * 0.42);
+          vec2 b = p - vec2(-2.2, 0.0); float ahead = max(-b.x, 0.0); // never negative, or exp() overflows far behind the car
+          float beam = b.y / (0.85 + ahead * 0.16);
+          float pool = exp(-beam * beam) * smoothstep(0.0, 0.9, ahead) * exp(-ahead * 0.42);
           c += vec3(1.0, 0.44, 0.24) * pool * uBeam * 0.42 * (0.55 + l * 0.8) * step(0.01, uCars[0].z);
 
           float haze = 1.0 - exp(-pow(dist * 0.0125, 1.5));

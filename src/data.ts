@@ -258,6 +258,8 @@ export interface Upgrade {
   gains: FeatureId[]
   changes: { id: FeatureId; from: string; to: string }[]
   /** Listed on the first car, but not on the second */
+  /** On the new car's list, but the old car's sources don't mention it either way */
+  unconfirmed: FeatureId[]
   dropped: { id: FeatureId; ruledOut: boolean }[]
   hp: number
   /** null when either car has no torque figure listed */
@@ -266,12 +268,15 @@ export interface Upgrade {
 
 export function upgrade(from: Variant, to: Variant, basis: PriceBasis): Upgrade {
   const gains: FeatureId[] = []
+  const unconfirmed: FeatureId[] = []
+  // petrol trims build on each other, and so do hybrids; across the two, a gap in one list proves nothing
+  const sure = (from.engine === 'hyb') === (to.engine === 'hyb')
   const changes: Upgrade['changes'] = []
   const dropped: Upgrade['dropped'] = []
   for (const id of FEATURE_IDS) {
     const a = from.features[id]
     const b = to.features[id]
-    if (!a && b) gains.push(id)
+    if (!a && b) (sure || from.ruledOut.includes(id) ? gains : unconfirmed).push(id)
     else if (a && !b) dropped.push({ id, ruledOut: to.ruledOut.includes(id) })
     else if (a && b && a !== b) changes.push({ id, from: featureText(from, id), to: featureText(to, id) })
   }
@@ -280,6 +285,7 @@ export function upgrade(from: Variant, to: Variant, basis: PriceBasis): Upgrade 
   return {
     diff: price(to, basis) - price(from, basis),
     gains,
+    unconfirmed,
     changes,
     dropped,
     hp: ENGINES[to.engine].hp - ENGINES[from.engine].hp,
