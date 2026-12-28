@@ -27,7 +27,7 @@ def outer(depth):
 
 
 def liner_keep(x, y, z):
-    return C.skin(x, y, z) < -C.SKIN_T - 0.009
+    return C.skin(x, y, z) < -0.014
 
 
 def tyre17(x, y, z):
@@ -54,19 +54,20 @@ TAIL = ((1.60, 0, 0.34), (2.22, 0.92, 1.68))
 PARTS = {
     'cladding': (C.cladding, ((-2.22, 0, 0.22), (2.22, 0.96, 0.90)), 0.0105, True, None),
     'well_liner': (C.well_liner, ((-1.80, 0.42, 0.02), (1.80, 0.92, 0.80)), 0.0120, True, None),
-    'liner': (C.liner, ((-1.00, 0, 0.40), (2.12, 0.90, 1.66)), 0.018, True, liner_keep),
-    'lamp_panel': (C.lamp_panel, NOSE, 0.008, True, outer(0.045)),
-    'grille_teeth': (C.grille_teeth, ((-2.20, 0, 0.83), (-1.85, 0.47, 0.96)), 0.0050, True, outer(0.026)),
+    'liner': (C.liner, ((-1.00, 0, 0.40), (2.12, 0.90, 1.66)), 0.015, True, liner_keep),
+    'lamp_panel': (C.lamp_panel, NOSE, 0.0062, True, outer(0.050)),
+    'grille_teeth': (C.grille_teeth, ((-2.20, 0, 0.82), (-1.85, 0.47, 0.95)), 0.0046, True, outer(0.026)),
     'bumper_frame': (C.bumper_frame, NOSE, 0.0070, True, outer(0.034)),
-    'lower_grille': (C.lower_grille, NOSE, 0.0062, True, outer(0.050)),
-    'vents': (C.vents, ((-2.15, 0.60, 0.52), (-1.70, 0.90, 0.77)), 0.0050, True, outer(0.036)),
+    'lower_grille': (C.lower_grille, ((-2.23, 0, 0.27), (-1.76, 0.72, 0.78)), 0.0050, True, outer(0.050)),
+    'vents': (C.vents, ((-2.15, 0.60, 0.52), (-1.70, 0.90, 0.77)), 0.0040, True, outer(0.036)),
     'plate_front': (C.plate_front, ((-2.20, -0.27, 0.55), (-2.14, 0.27, 0.70)), 0.0060, False, None),
     'plate_rear': (C.plate_rear, ((2.03, -0.27, 0.91), (2.11, 0.27, 1.06)), 0.0060, False, None),
-    'spoiler': (C.spoiler, ((1.55, 0, 1.20), (2.05, 0.74, 1.66)), 0.0075, True, None),
-    'rear_frame': (C.rear_frame, ((1.95, 0, 0.40), (2.22, 0.74, 0.66)), 0.0065, True, outer(0.012)),
+    'spoiler': (C.spoiler, ((1.55, 0, 1.19), (2.05, 0.82, 1.66)), 0.0054, True, outer(0.010)),
+    'stop_lamp': (C.stop_lamp, ((1.81, -0.17, 1.53), (1.86, 0.17, 1.56)), 0.0025, False, None),
+    'rear_frame': (C.rear_frame, ((1.95, 0, 0.39), (2.22, 0.78, 0.67)), 0.0065, True, outer(0.012)),
     'door_grips': (C.door_grips, ((0.96, 0.66, 1.20), (1.08, 0.88, 1.38)), 0.0060, True, None),
-    'rails': (C.rails, ((-0.30, 0.50, 1.56), (1.42, 0.68, 1.73)), 0.0075, True, None),
-    'mirror': (C.mirror, ((-0.72, 0.82, 1.08), (-0.46, 1.10, 1.28)), 0.0070, False, None),
+    'rails': (C.rails, ((-0.34, 0.50, 1.55), (1.46, 0.68, 1.73)), 0.0075, True, None),
+    'mirror': (C.mirror, ((-0.73, 0.80, 1.08), (-0.45, 1.12, 1.28)), 0.0060, False, None),
     'mirror_lower': (C.mirror_lower, ((-0.72, 0.76, 1.08), (-0.46, 1.10, 1.17)), 0.0070, False, None),
     'mirror_glass': (C.mirror_glass, ((-0.60, 0.82, 1.10), (-0.46, 1.08, 1.25)), 0.0060, False, None),
     'handles': (C.handles, ((-0.14, 0.82, 0.91), (0.15, 0.95, 0.98)), 0.0055, True, None),
@@ -87,7 +88,7 @@ PARTS = {
     'tyre18': (tyre18, ((-W, -0.125, -W), (W, 0.125, W)), 0.0070, False, None),
     'wheel_steel17': (C.wheel_steel17, ((-0.25, -0.11, -0.25), (0.25, 0.115, 0.25)), 0.0052, False, None),
     'wheel_alloy17': (C.wheel_alloy17, ((-0.25, -0.11, -0.25), (0.25, 0.115, 0.25)), 0.0052, False, None),
-    'wheel_alloy18': (C.wheel_alloy18, ((-0.26, -0.11, -0.26), (0.26, 0.115, 0.26)), 0.0052, False, None),
+    'wheel_alloy18': (C.wheel_alloy18, ((-0.26, -0.11, -0.26), (0.26, 0.115, 0.26)), 0.0044, False, None),
     'wheel_plain18': (C.wheel_plain18, ((-0.26, -0.11, -0.26), (0.26, 0.115, 0.26)), 0.0052, False, None),
     'brake': (C.brake, ((-0.17, -0.02, -0.17), (0.17, 0.05, 0.17)), 0.0060, False, None),
     'caliper': (C.caliper, ((0.06, -0.04, -0.10), (0.20, 0.06, 0.10)), 0.0060, False, None),
@@ -97,6 +98,8 @@ PARTS = {
 FRONT = ((-2.23, 0, 0.36), (-1.66, 0.92, 1.00))
 PANELS = {
     'body_paint': (0, C.body_area, BODY, 0.0105, True, 0.007),
+    'bonnet': (0, C.bonnet_area, ((-2.20, 0, 0.90), (-0.86, 0.82, 1.24)), 0.0060, True, 0.007),
+    'cowl': (-0.006, C.cowl_area, ((-1.06, 0, 1.06), (-0.70, 0.80, 1.24)), 0.0080, True, 0),
     'roof_paint': (0, C.roof_area, ((-1.05, 0, 1.08), (1.80, 0.86, 1.70)), 0.0105, True, 0.007),
     'frame_black': (-0.003, C.frame_area, ((-0.92, 0.5, 1.05), (1.52, 0.95, 1.60)), 0.009, True, 0.008),
     'glass_side': (-0.007, C.side_glass_area, ((-0.75, 0.5, 1.10), (1.45, 0.90, 1.56)), 0.012, True, 0),
@@ -110,7 +113,8 @@ PANELS = {
     'gate_band': (0.001, C.gate_band_area, ((1.95, 0, 0.86), (2.16, 0.70, 1.16)), 0.009, True, 0.022),
     'gate_recess': (-0.018, C.gate_recess_area, ((1.93, 0, 0.86), (2.16, 0.70, 1.16)), 0.014, True, 0),
     'drl': (0.001, C.drl_area, FRONT, 0.0070, True, 0.006),
-    'lamp_cells': (-0.001, C.cells_area, FRONT, 0.0070, True, 0.006),
+    'lamp_cells': (-0.013, C.cells_area, FRONT, 0.0060, True, 0.008),
+    'lamp_cover': (0.0032, C.lamp_cover_area, FRONT, 0.0090, True, 0),
     'name_front': (0.004, C.name_front_area, ((-2.20, -0.43, 0.86), (-1.90, 0.43, 0.94)), 0.0048, False, 0.022),
     'name_rear': (0.005, C.name_rear_area, ((1.98, -0.25, 0.80), (2.16, 0.25, 0.87)), 0.0036, False, 0.006),
     'under_panel': (-0.004, C.under_area, FRONT, 0.010, True, 0),

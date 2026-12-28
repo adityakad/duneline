@@ -1,19 +1,19 @@
 import {
   AdditiveBlending, CanvasTexture, Color, Group, Matrix4, Mesh, MeshBasicMaterial,
   MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type IUniform,
-  Vector3, type Material, type WebGLProgramParametersWithUniforms,
+  Vector3, type Material, type Texture, type WebGLProgramParametersWithUniforms,
 } from 'three'
 import { ENGINES, shortName, type EngineId, type Variant } from '../data'
 
 /** The paint shows the engine, matching the bars. It isn't a Renault colour. */
-export const PAINT: Record<EngineId, number> = { p10: 0xb8720c, p13: 0xb01a2c, hyb: 0x0b7f7b }
+export const PAINT: Record<EngineId, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b }
 export const GLOW: Record<EngineId, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da }
 
 const FRONT = -1.3285, REAR = 1.3285, TRACK = 0.785, HUB = 0.35
 
 /** Parts redrawn as glowing contour lines in the see-through view */
 const SHELL = new Set([
-  'body_paint', 'roof_paint', 'cladding', 'frame_black', 'glass_side', 'glass_front', 'bumper_frame', 'gate_paint', 'gate_rim',
+  'body_paint', 'bonnet', 'cowl', 'roof_paint', 'cladding', 'frame_black', 'glass_side', 'glass_front', 'bumper_frame', 'gate_paint', 'gate_rim',
   'gate_band', 'gate_glass', 'spoiler', 'rails', 'mirror', 'mirror_l', 'mirror_lower', 'mirror_lower_l', 'rear_frame',
   'sunroof_front', 'sunroof_rear', 'lower_grille', 'tail_housing', 'under_panel',
 ])
@@ -29,6 +29,9 @@ const OWN: Record<string, string> = {
   roof_paint: 'roof', sunroof_front: 'sunglass', sunroof_rear: 'sunglass', spoiler: 'trim', mirror: 'mirrorcap', mirror_l: 'mirrorcap',
   bumper_frame: 'frames', rear_frame: 'frames', name_front: 'letters', name_rear: 'letters', wheel_alloy17: 'rim', wheel_plain18: 'rim',
 }
+
+/** How strongly the dusk shows in the car's surfaces */
+export const REFLECT = 1.25
 
 const damp = (a: number, b: number, k: number, dt: number) => b + (a - b) * Math.exp(-k * dt)
 
@@ -69,7 +72,7 @@ export class Car {
   private roofAt = new Vector3()
   screens: Record<'touch' | 'dial', Mesh>
 
-  constructor(source: Object3D) {
+  constructor(source: Object3D, private env: Texture) {
     this.contour = this.makeContour()
     this.plate.width = 512
     this.plate.height = 112
@@ -108,8 +111,8 @@ export class Car {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uScan; uniform vec3 uGlow; varying vec3 vCar;')
         .replace('#include <clipping_planes_fragment>', 'if (vCar.x > uScan) discard;\n#include <clipping_planes_fragment>')
-        // keep the sun's glint from flooding the picture
-        .replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, vec3(1.35) + totalEmissiveRadiance);\n#include <opaque_fragment>')
+        // keep the sun's glint from flooding the picture, without bleaching its colour
+        .replace('#include <opaque_fragment>', 'vec3 lit = outgoingLight - totalEmissiveRadiance; outgoingLight = lit * min(1.0, 1.25 / max(max(lit.r, max(lit.g, lit.b)), 1e-4)) + totalEmissiveRadiance;\n#include <opaque_fragment>')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * exp(-(uScan - vCar.x) * 26.0) * 3.2;')
     }
     m.customProgramCacheKey = () => 'scan'
@@ -150,17 +153,18 @@ export class Car {
       this.patch(new MeshPhysicalMaterial({ color, metalness, roughness, vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.05, ...more }))
     const lamp = (color: number, k: number) => std(0x111111, 0, 0.4, { emissive: color, emissiveIntensity: k })
     const make: Record<string, () => Material> = {
-      paint: () => phys(PAINT.p13, 0.45, 0.36),
-      roof: () => phys(PAINT.p13, 0.45, 0.36),
-      mirrorcap: () => phys(PAINT.p13, 0.45, 0.36),
-      trim: () => phys(PAINT.p13, 0.45, 0.36),
+      paint: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
+      roof: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
+      mirrorcap: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
+      trim: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
       frames: () => std(0xb4b6bc, 0.85, 0.34),
       plastic: () => std(0x1a1a1d, 0, 0.66),
-      gloss: () => phys(0x060608, 0, 0.16, { envMapIntensity: 0.28 }),
+      gloss: () => phys(0x060608, 0, 0.16, { envMapIntensity: 0.5 }),
       letters: () => std(0xe4e2e4, 0.5, 0.35, { emissive: 0xffe9d2, emissiveIntensity: 0.16 }),
       silver: () => std(0xb4b6bc, 0.85, 0.34),
       glass: () => phys(0x0b0c12, 0, 0.04, { transparent: true, opacity: 0.55, envMapIntensity: 0.9 }),
-      sunglass: () => phys(0x05060a, 0, 0.05, { envMapIntensity: 1.5 }),
+      lens: () => phys(0xdfe8f5, 0, 0.03, { transparent: true, opacity: 0.09, envMapIntensity: 0.8, depthWrite: false }),
+      sunglass: () => phys(0x05060a, 0, 0.05, { envMapIntensity: 0.8 }),
       lamp: () => lamp(0xfff0d8, 5),
       cells: () => std(0xc9ced6, 0.8, 0.2, { emissive: 0xffe9c8, emissiveIntensity: 0.7 }),
       fog: () => std(0xd8c7a6, 0.3, 0.25, { emissive: 0xffc877, emissiveIntensity: 2.2 }),
@@ -180,7 +184,11 @@ export class Car {
       hybrid: () => std(0x1c9c95, 0.3, 0.4, { emissive: 0x2ff0e0, emissiveIntensity: 0 }),
       seam: () => std(0x020203, 0, 0.9),
     }
-    return (this.mats[name] = (make[name] ?? make.plastic)())
+    const m = (make[name] ?? make.plastic)() as MeshStandardMaterial
+    // a material's own reflection strength only counts when it carries the reflections itself
+    m.envMap = this.env
+    m.envMapIntensity *= REFLECT
+    return (this.mats[name] = m)
   }
 
   private build(source: Object3D) {
@@ -204,7 +212,7 @@ export class Car {
       this.contours.push(c)
     }
     this.roofAt.copy(parts.sunroof_front.position)
-    if (parts.glass_side) for (const g of ['glass_side', 'glass_front', 'gate_glass']) parts[g].renderOrder = 2
+    if (parts.glass_side) for (const g of ['glass_side', 'glass_front', 'gate_glass', 'lamp_cover']) if (parts[g]) parts[g].renderOrder = 2
 
     // Wheels: one of each kind in the file, four on the car
     const kinds = ['tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_plain18', 'brake', 'caliper']
@@ -272,16 +280,16 @@ export class Car {
       m.color.copy(c)
       m.metalness = metal
     }
-    set('roof', dual ? dark : this.paintNow, dual ? 0 : 0.45)
-    set('mirrorcap', dual ? dark : this.paintNow, dual ? 0 : 0.45)
-    set('trim', plain ? this.paintNow : dark, plain ? 0.45 : 0)
+    set('roof', dual ? dark : this.paintNow, dual ? 0 : 0.6)
+    set('mirrorcap', dual ? dark : this.paintNow, dual ? 0 : 0.6)
+    set('trim', plain ? this.paintNow : dark, plain ? 0.6 : 0)
     const frames = this.mats.frames as MeshStandardMaterial
     frames.color.set(plain ? 0x1a1a1d : 0xb4b6bc)
     frames.metalness = plain ? 0 : 0.85
     frames.roughness = plain ? 0.66 : 0.34
     const sun = this.mats.sunglass as MeshPhysicalMaterial
     sun.color.copy(f.sunroof ? new Color(0x05060a) : dual ? dark : this.paintNow)
-    sun.metalness = f.sunroof ? 0 : 0.45
+    sun.metalness = f.sunroof ? 0 : 0.6
     this.touch.visible = !!f.touchscreen
     this.dial.scale.set(f.driverDisplay === '10.25-inch' ? 1 : 0.69, 1, 1)
     this.drawPlate(v)

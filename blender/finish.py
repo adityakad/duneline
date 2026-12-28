@@ -11,8 +11,10 @@ import car as C
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(HERE, '.cache')
-NO_BAKE = {'glass', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'seam'}
-SEE_THROUGH = {'glass', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'seam'}
+NO_BAKE = {'glass', 'lens', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'seam'}
+# Thin trim that lies on the body would smudge the paint round it
+ON_TOP = {'door_badge', 'name_front', 'name_rear'}
+SEE_THROUGH = {'glass', 'lens', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'seam'}
 
 
 def cycles(samples):
@@ -103,9 +105,9 @@ def export(obs):
     wheel = [o for o in meshes if o.name in A.WHEEL_KIND]
     car = [o for o in meshes if o not in wheel]
     for o in meshes:
-        o.hide_render = o in wheel or material_of(o) in SEE_THROUGH
+        o.hide_render = o in wheel or o.name in ON_TOP or material_of(o) in SEE_THROUGH
     for o in car:
-        if material_of(o) in NO_BAKE:
+        if material_of(o) in NO_BAKE or o.name in ON_TOP:
             white(o)
         else:
             bake(o)

@@ -31,6 +31,7 @@ MATS = {
     'glass': ((0.02, 0.025, 0.03), 0.0, 0.03, {'alpha': 0.42}),
     'lamp': ((1.0, 0.95, 0.86), 0.0, 0.3, {'emit': 6.0}),
     'cells': ((0.75, 0.78, 0.82), 0.9, 0.18, {'emit': 0.35}),
+    'lens': ((0.9, 0.95, 1.0), 0.0, 0.02, {'alpha': 0.10}),
     'fog': ((1.0, 0.86, 0.62), 0.1, 0.25, {'emit': 0.6}),
     'red': ((1.0, 0.03, 0.02), 0.0, 0.3, {'emit': 4.0}),
     'white': ((0.85, 0.87, 0.9), 0.0, 0.3, {'emit': 0.5}),
@@ -50,16 +51,16 @@ MATS = {
 
 # part: (material, triangles to keep)
 LOOK = {
-    'body_paint': ('paint', 30000), 'roof_paint': ('roof', 7000), 'cladding': ('plastic', 15000),
+    'body_paint': ('paint', 30000), 'bonnet': ('paint', 9000), 'cowl': ('plastic', 700), 'lamp_cover': ('lens', 1200), 'stop_lamp': ('red', 200), 'roof_paint': ('roof', 7000), 'cladding': ('plastic', 15000),
     'frame_black': ('gloss', 4500), 'well_liner': ('lining', 1600), 'seams': ('seam', 9999), 'glass_side': ('glass', 1800), 'glass_front': ('glass', 1400),
-    'sunroof_front': ('gloss', 1200), 'sunroof_rear': ('gloss', 1200), 'liner': ('lining', 4000),
-    'lamp_panel': ('gloss', 4500), 'drl': ('lamp', 1400), 'lamp_cells': ('cells', 2200),
+    'sunroof_front': ('gloss', 1200), 'sunroof_rear': ('gloss', 1200), 'liner': ('lining', 6000),
+    'lamp_panel': ('gloss', 5500), 'drl': ('lamp', 1400), 'lamp_cells': ('cells', 2200),
     'grille_teeth': ('gloss', 4500), 'name_front': ('silver', 2600), 'under_panel': ('gloss', 1600),
-    'bumper_frame': ('silver', 5000), 'lower_grille': ('plastic', 11000), 'vents': ('gloss', 4500),
+    'bumper_frame': ('silver', 5000), 'lower_grille': ('plastic', 13000), 'vents': ('gloss', 6500),
     'fog_lamps': ('fog', 700), 'fog_back': ('gloss', 500), 'plate_front': ('plate', 200), 'plate_rear': ('plate', 200),
     'gate_paint': ('paint', 6500), 'gate_inner': ('lining', 900), 'gate_rim': ('gloss', 1600), 'gate_band': ('gloss', 1800),
     'gate_recess': ('plastic', 500), 'door_grips': ('gloss', 500), 'gate_glass': ('glass', 700),
-    'light_bar': ('red', 600), 'name_rear': ('silver', 1800), 'spoiler': ('gloss', 4000),
+    'light_bar': ('red', 600), 'name_rear': ('silver', 1800), 'spoiler': ('gloss', 11000),
     'tail_housing': ('gloss', 3000), 'tail_lamps': ('red', 1800), 'tail_white': ('white', 900),
     'rear_frame': ('silver', 3600), 'reflectors': ('red', 300), 'door_badge': ('gloss', 700),
     'rails': ('plastic', 3400), 'mirror': ('paint', 1700), 'mirror_lower': ('gloss', 1100),
@@ -68,11 +69,11 @@ LOOK = {
     'seats_front': ('seat', 7500), 'seats_rear': ('seat', 4500), 'dash': ('dash', 4500), 'cabin_floor': ('lining', 900),
     'steering': ('dash', 3000), 'engine': ('drive', 7500), 'motor': ('hybrid', 2200), 'battery': ('hybrid', 2200),
     'cable': ('hybrid', 1000), 'tyre17': ('rubber', 7000), 'tyre18': ('rubber', 7000),
-    'wheel_steel17': ('steel_black', 8500), 'wheel_alloy17': ('alloy', 8000), 'wheel_alloy18': ('alloy_dark', 8500),
+    'wheel_steel17': ('steel_black', 8500), 'wheel_alloy17': ('alloy', 8000), 'wheel_alloy18': ('alloy_dark', 11000),
     'wheel_plain18': ('alloy', 8000), 'brake': ('disc', 1400), 'caliper': ('drive', 700),
 }
 
-GATE = ('gate_paint', 'gate_inner', 'gate_rim', 'gate_band', 'gate_recess', 'gate_glass', 'light_bar', 'name_rear', 'spoiler', 'rear_wiper', 'plate_rear')
+GATE = ('gate_paint', 'gate_inner', 'gate_rim', 'gate_band', 'gate_recess', 'gate_glass', 'light_bar', 'name_rear', 'spoiler', 'stop_lamp', 'rear_wiper', 'plate_rear')
 WHEEL_KIND = ('tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_plain18', 'brake', 'caliper')
 PIVOTS = {
     'tailgate': (1.665, 0.0, 1.572),
@@ -293,6 +294,9 @@ VIEWS = {
     'fin': ((3.6, 2.6, 2.3), (1.75, 0.45, 1.42), 85),
     'roof': ((-3.4, 2.2, 3.4), (-0.75, 0.1, 1.2), 60),
     'wheel': ((-2.6, 3.2, 0.75), (-1.33, 0.8, 0.38), 85),
+    'lamp': ((-3.7, 1.75, 1.05), (-1.98, 0.62, 0.86), 105),
+    'bonnet': ((-4.6, 0.7, 3.1), (-1.5, 0.0, 1.0), 75),
+    'mirror': ((-2.4, 2.6, 1.5), (-0.62, 0.95, 1.16), 110),
 }
 
 

@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { FeatureId, Variant } from '../data'
-import { Car, GLOW } from './car'
+import { Car, GLOW, REFLECT } from './car'
 import { SKY_GLSL } from './dune'
 import { Effects, SHOWS, type Shot } from './fx'
 import { SUN, World } from './world'
@@ -60,7 +60,7 @@ class Studio {
       fragmentShader: /* glsl */ `varying vec3 vD; ${SKY_GLSL}
         void main() { vec3 d = normalize(vD); vec3 c = d.y > 0.0 ? skyColor(d) * 1.35 : mix(skyColor(vec3(d.x, 0.01, d.z)) * 0.30, vec3(0.035, 0.018, 0.03), min(-d.y * 3.0, 1.0));
         float key = smoothstep(0.35, 0.95, dot(d, normalize(vec3(-0.55, 0.50, 0.75))));
-        c += vec3(0.86, 0.78, 0.92) * key * 0.8;
+        c += vec3(0.96, 0.76, 0.68) * key * 0.8;
         c += vec3(1.1, 0.72, 0.66) * smoothstep(0.045, 0.0, abs(d.y - 0.30)) * smoothstep(0.1, 0.7, dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(-0.5, 0.0, 0.85)))) * 0.7;
         gl_FragColor = vec4(c, 1.0); }`,
     })))
@@ -173,10 +173,10 @@ export class View {
     this.world = new World({ drive: this.mode === 'hero', dust: this.mode === 'hero' ? (small() ? 1100 : 4200) : small() ? 260 : 800, shadow, cars: [new Vector3(0, 0, 1)] })
     this.scene.add(...this.world.scene.children)
     this.scene.environment = this.studio.env
-    this.scene.environmentIntensity = 1.25
+    this.scene.environmentIntensity = REFLECT
     const sun = new DirectionalLight(0xff9a55, 1.15)
     sun.position.copy(SUN).multiplyScalar(20).setY(4.5)
-    const key = new DirectionalLight(0xe6d4dc, 2.1)
+    const key = new DirectionalLight(0xf2d6c2, 2.0)
     key.position.set(-7, 6, 9)
     this.scene.add(sun, key, new HemisphereLight(0x4a3f8a, 0x40160c, 0.55))
     if (this.mode === 'line') this.camera.fov = 26
@@ -201,7 +201,7 @@ export class View {
         c.dispose()
       }
       while (this.cars.length < list.length) {
-        const c = new Car(this.source!)
+        const c = new Car(this.source!, this.studio.env)
         this.cars.push(c)
         this.fx.push(new Effects(c))
         this.scene.add(c.root)
