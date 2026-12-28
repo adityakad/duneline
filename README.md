@@ -2,7 +2,7 @@
 
 An unofficial guide to the new Renault Duster for buyers in Bangalore. It compares all 14 variants on price and features, and shows each one on a 3D car you can turn, open up and see through.
 
-**Live site: https://adityakad.github.io/blink/**
+**Live site: https://adityakad.github.io/duneline/**
 
 ![The Duster driving across dunes at dusk, under the headline "Which Duster?"](docs/desktop.jpg)
 
