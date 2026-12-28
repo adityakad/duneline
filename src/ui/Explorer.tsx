@@ -1,28 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ENGINES, GEARBOXES, VARIANTS, byPrice, drivetrain, filterVariants, price, rupees, shortName, FEATURE_IDS, DUAL_TONE_EX,
+  ENGINES, GEARBOXES, VARIANTS, byPrice, drivetrain, filterVariants, price, rupees, shortName, FEATURE_IDS, DUAL_TONE_EX, BUDGET_RANGE,
   type EngineId, type FeatureId, type GearboxId, type PriceBasis, type Variant,
 } from '../data'
 import { BASIS, BasisToggle, Rupees, featureName } from './bits'
 import { useSeen } from './hooks'
+import { Share } from './Share'
 import { Stage } from './Stage'
+import type { FilterChoice } from '../link'
 
-const RANGE: Record<PriceBasis, [number, number]> = { ex: [1040000, 1950000], road: [1300000, 2450000] }
 const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
 
-export function Explorer({ basis, setBasis, picked, setPicked, compare, toggleCompare, onStepUp, offerOpen }: {
+export function Explorer({ basis, setBasis, filters, setFilters, picked, setPicked, compare, toggleCompare, onStepUp, offerOpen, link }: {
+  filters: FilterChoice; setFilters: (f: FilterChoice) => void; link: string
   basis: PriceBasis; setBasis: (b: PriceBasis) => void; picked: Variant; setPicked: (v: Variant) => void
   compare: string[]; toggleCompare: (id: string) => void; onStepUp: (from: Variant, to: Variant) => void; offerOpen: boolean
 }) {
-  const [budget, setBudget] = useState<number | null>(null)
-  const [engines, setEngines] = useState<EngineId[]>([])
-  const [gearboxes, setGearboxes] = useState<GearboxId[]>([])
+  const { budget, engines, gearboxes } = filters
+  const change = (f: Partial<FilterChoice>) => setFilters({ ...filters, ...f })
   const [focus, setFocus] = useState<FeatureId | null>(null)
   const [see, setSee] = useState(false)
   const [dual, setDual] = useState(false)
   const [ladder, seen] = useSeen<HTMLOListElement>()
 
-  const [min, max] = RANGE[basis]
+  const [min, max] = BUDGET_RANGE[basis]
   const limit = budget === null ? max : Math.min(max, Math.max(min, budget))
   const shown = useMemo(() => filterVariants({
     budget: budget === null ? Infinity : limit,
@@ -32,7 +33,7 @@ export function Explorer({ basis, setBasis, picked, setPicked, compare, toggleCo
   const ids = new Set(shown.map((v) => v.id))
   const top = Math.max(...shown.map((v) => price(v, basis)), 1)
   const filtered = budget !== null || engines.length > 0 || gearboxes.length > 0
-  const clear = () => { setBudget(null); setEngines([]); setGearboxes([]) }
+  const clear = () => setFilters({ budget: null, engines: [], gearboxes: [] })
   const rows = useMemo(() => [...VARIANTS].sort(byPrice(basis)), [basis])
   const pick = (v: Variant) => { setPicked(v); setFocus(null); if (!v.dualTone) setDual(false) }
   // if a filter hides the car on show, bring out the best one that still fits
@@ -63,23 +64,24 @@ export function Explorer({ basis, setBasis, picked, setPicked, compare, toggleCo
             id="budget" type="range" min={min} max={max} step={10000} value={limit}
             aria-valuetext={budget === null ? 'Any budget' : `Up to ${rupees(limit)}`}
             style={{ '--fill': `${((limit - min) / (max - min)) * 100}%` } as React.CSSProperties}
-            onChange={(e) => { const n = Number(e.target.value); setBudget(n >= max ? null : n) }}
+            onChange={(e) => { const n = Number(e.target.value); change({ budget: n >= max ? null : n }) }}
           />
         </div>
         <fieldset className="pills">
           <legend>Engine</legend>
           {(Object.keys(ENGINES) as EngineId[]).map((id) => (
-            <button key={id} type="button" className="pill" data-engine={id} aria-pressed={engines.includes(id)} onClick={() => setEngines(toggle(engines, id))}>{ENGINES[id].name}</button>
+            <button key={id} type="button" className="pill" data-engine={id} aria-pressed={engines.includes(id)} onClick={() => change({ engines: toggle(engines, id) })}>{ENGINES[id].name}</button>
           ))}
         </fieldset>
         <fieldset className="pills">
           <legend>Gearbox</legend>
           {(Object.keys(GEARBOXES) as GearboxId[]).map((id) => (
-            <button key={id} type="button" className="pill" aria-pressed={gearboxes.includes(id)} onClick={() => setGearboxes(toggle(gearboxes, id))}>{GEARBOXES[id]}</button>
+            <button key={id} type="button" className="pill" aria-pressed={gearboxes.includes(id)} onClick={() => change({ gearboxes: toggle(gearboxes, id) })}>{GEARBOXES[id]}</button>
           ))}
         </fieldset>
         <p className="tally"><span role="status">{shown.length} of {VARIANTS.length} variants</span>{filtered && <button type="button" className="link" onClick={clear}>Clear filters</button>}</p>
         <p className="tally">{compare.length ? <a href="#compare">Compare {compare.length} chosen</a> : 'None chosen to compare'}{compare.length >= 3 && ' (three at most)'}</p>
+        <Share url={link} text={`${shortName(picked)}: Duster price and features`}>Share this view</Share>
       </div>
 
       <div className="deck">

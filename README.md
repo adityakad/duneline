@@ -15,6 +15,7 @@ This project isn't made, approved or sponsored by Renault. It uses no Renault lo
 - **See inside.** The body turns into contour lines, like the dunes, and shows the seats, dashboard and drivetrain.
 - **Compare** up to three variants, with the differences lit up on the cars and marked in the table.
 - **What does ₹X more get me?** between any two variants.
+- **Shareable links.** The address remembers the variants, filters and price type. A share button on each section opens the phone's share menu, or copies the link on a computer.
 - **Countdown** for the hybrid introductory price. It disappears at 23:59 IST on 31 December 2026.
 
 Anything the sources don't mention says "Not listed". It never says "No" unless a source does.

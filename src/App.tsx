@@ -1,19 +1,27 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SOURCES, hybridOfferOpen, variantById, type PriceBasis, type Variant } from './data'
 import { Compare } from './ui/Compare'
 import { Explorer } from './ui/Explorer'
 import { Hero } from './ui/Hero'
 import { Offer } from './ui/Offer'
 import { Upgrade } from './ui/Upgrade'
-import { useNow } from './ui/hooks'
+import { useAddress, useNow } from './ui/hooks'
+import { readChoices, sectionLink, type Choices, type FilterChoice, type Section } from './link'
 
 export function App() {
   const now = useNow()
-  const [basis, setBasis] = useState<PriceBasis>('ex')
-  const [picked, setPicked] = useState<Variant>(variantById('adventure-p13-manual')!)
-  const [compare, setCompare] = useState<string[]>(['evolution-p13-dct', 'h-techno-hyb-auto'])
-  const [from, setFrom] = useState('evolution-p13-manual')
-  const [to, setTo] = useState('adventure-p13-manual')
+  const [start] = useState(() => readChoices(location.search))
+  const [basis, setBasis] = useState<PriceBasis>(start.basis)
+  const [filters, setFilters] = useState<FilterChoice>({ budget: start.budget, engines: start.engines, gearboxes: start.gearboxes })
+  const [picked, setPicked] = useState<Variant>(variantById(start.picked)!)
+  const [compare, setCompare] = useState<string[]>(start.compare)
+  const [from, setFrom] = useState(start.from)
+  const [to, setTo] = useState(start.to)
+  const choices = useMemo<Choices>(() => ({ basis, ...filters, picked: picked.id, compare, from, to }), [basis, filters, picked, compare, from, to])
+  useAddress(choices)
+  const link = (s: Section) => sectionLink(s, choices, location.origin + location.pathname)
+  // the sections aren't there yet when the browser first looks for the one in the link
+  useEffect(() => { document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }) }, [])
   const toggleCompare = useCallback((id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < 3 ? [...c, id] : c)), [])
   const stepUp = (a: Variant, b: Variant) => {
     setFrom(a.id)
@@ -34,9 +42,9 @@ export function App() {
       <main>
         <Hero />
         <Offer now={now} />
-        <Explorer {...{ basis, setBasis, picked, setPicked, compare, toggleCompare, offerOpen }} onStepUp={stepUp} />
-        <Compare ids={compare} setIds={setCompare} basis={basis} setBasis={setBasis} />
-        <Upgrade {...{ from, to, setFrom, setTo, basis, setBasis }} />
+        <Explorer {...{ basis, setBasis, filters, setFilters, picked, setPicked, compare, toggleCompare, offerOpen }} onStepUp={stepUp} link={link('prices')} />
+        <Compare ids={compare} setIds={setCompare} basis={basis} setBasis={setBasis} link={link('compare')} />
+        <Upgrade {...{ from, to, setFrom, setTo, basis, setBasis }} link={link('upgrade')} />
       </main>
       <footer className="foot">
         <p className="lead">Prices checked on 24 Dec 2026. On-road prices are estimates; confirm with a dealer. Renault has announced increases of up to 3.5% from January 2027.</p>

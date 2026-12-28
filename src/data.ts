@@ -204,6 +204,9 @@ function buildFeatures(trim: TrimId, gearbox: GearboxId) {
   return { features, adds }
 }
 
+/** The budget slider's ends. The top end means any budget. */
+export const BUDGET_RANGE: Record<PriceBasis, [number, number]> = { ex: [1040000, 1950000], road: [1300000, 2450000] }
+
 export const VARIANTS: Variant[] = ROWS.map(([trim, engine, gearbox, ex, road]) => ({
   id: `${trim}-${engine}-${gearbox}`,
   trim,

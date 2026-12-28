@@ -8,7 +8,7 @@
     "dev": "vite --port 5178 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5179 --strictPort",
-    "test": "esbuild tests/data.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/data.test.mjs --log-level=warning && node node_modules/.cache/data.test.mjs",
+    "test": "esbuild tests/all.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/tests.mjs --log-level=warning && node node_modules/.cache/tests.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

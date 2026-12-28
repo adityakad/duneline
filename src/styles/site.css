@@ -113,6 +113,16 @@ main > section:not(.hero) { padding: clamp(56px, 8vw, 120px) var(--pad); max-wid
 select { width: 100%; min-height: 48px; padding: 8px 40px 8px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23ffc58a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center / 12px; appearance: none; text-overflow: ellipsis; }
 select:hover { border-color: var(--soft); }
 
+/* share */
+.share { display: grid; gap: 8px; justify-items: start; }
+.share:has(label) { flex: 1 1 260px; }
+.share button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 8px 18px; border: 1.5px solid var(--line); border-radius: 10px; background: none; }
+.share button:hover { border-color: var(--soft); }
+.share button[data-copied] { border-color: var(--sand); color: var(--sand); }
+.share svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.share label { display: grid; gap: 6px; width: 100%; font-size: 0.92rem; color: var(--soft); }
+.share input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--ink); }
+
 /* filters */
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 18px 32px; margin-bottom: 26px; }
 .slider { flex: 1 1 260px; max-width: 420px; }
@@ -234,7 +244,12 @@ details[open] summary::before { content: '−'; }
   .prices { font-size: 1rem; }
   .prices small { font-size: 0.82rem; }
   .upgrade .field { flex-basis: 100%; }
-  .upgrade .toggle { flex: 1; width: auto; }
+  .upgrade .toggle { flex: 1 1 240px; width: auto; }
+}
+@media (max-width: 359px) {
+  .top { gap: 8px; }
+  .top nav { gap: 10px; font-size: 0.86rem; }
+  .mark { font-size: 0.86rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

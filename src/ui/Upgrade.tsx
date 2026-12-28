@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { FEATURES, shortName, upgrade, variantById, drivetrain, type FeatureId, type PriceBasis } from '../data'
 import { BASIS, BasisToggle, Rupees, VariantSelect, featureName } from './bits'
+import { Share } from './Share'
 import { Stage } from './Stage'
 
 const signed = (n: number, unit: string) => `${n > 0 ? '+' : '−'}${Math.abs(n)} ${unit}`
 
-export function Upgrade({ from, to, setFrom, setTo, basis, setBasis }: {
+export function Upgrade({ from, to, setFrom, setTo, basis, setBasis, link }: {
+  link: string
   from: string; to: string; setFrom: (id: string) => void; setTo: (id: string) => void; basis: PriceBasis; setBasis: (b: PriceBasis) => void
 }) {
   const a = variantById(from)!, b = variantById(to)!
@@ -35,6 +37,7 @@ export function Upgrade({ from, to, setFrom, setTo, basis, setBasis }: {
         <VariantSelect id="up-to" label="To" value={to} onChange={setTo} basis={basis} taken={[from]} />
         <button type="button" className="swap" onClick={() => { setFrom(to); setTo(from) }}>Swap</button>
         <BasisToggle value={basis} onChange={setBasis} name="basis-upgrade" />
+        <Share url={link} text={`${shortName(a)} to ${shortName(b)}: what changes on the Duster`}>Share this upgrade</Share>
       </div>
       <div className="answer">
         <div className="verdict">

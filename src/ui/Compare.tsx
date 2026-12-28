@@ -4,11 +4,12 @@ import {
   type FeatureId, type PriceBasis, type Variant,
 } from '../data'
 import { BasisToggle, Rupees, VariantSelect } from './bits'
+import { Share } from './Share'
 import { Stage } from './Stage'
 
 interface Row { key: string; label: string; cells: string[]; differs: boolean }
 
-export function Compare({ ids, setIds, basis, setBasis }: { ids: string[]; setIds: (ids: string[]) => void; basis: PriceBasis; setBasis: (b: PriceBasis) => void }) {
+export function Compare({ ids, setIds, basis, setBasis, link }: { link: string; ids: string[]; setIds: (ids: string[]) => void; basis: PriceBasis; setBasis: (b: PriceBasis) => void }) {
   const [only, setOnly] = useState(false)
   const cars = ids.map((id) => variantById(id)!)
   const cheapest = Math.min(...cars.map((v) => price(v, basis)))
@@ -49,6 +50,7 @@ export function Compare({ ids, setIds, basis, setBasis }: { ids: string[]; setId
             empty={i < ids.length ? (ids.length > 1 ? 'Remove this car' : undefined) : 'Add a variant'} onChange={(id) => set(i, id)} />
         ))}
         <BasisToggle value={basis} onChange={setBasis} name="basis-compare" />
+        {cars.length > 0 && <Share url={link} text={cars.length > 1 ? `${cars.map(shortName).join(' vs ')}: Dusters compared` : `${shortName(cars[0])}: Duster price and features`}>{cars.length > 1 ? 'Share this comparison' : 'Share this car'}</Share>}
       </div>
       {cars.length > 0 && <>
         <Stage mode="line" className="compare-stage" cars={cars.map((v) => ({ v, marks: marks(v) }))} label={`3D likenesses of ${cars.map(shortName).join(', ')}, side by side`}>
