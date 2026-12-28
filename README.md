@@ -2,6 +2,8 @@
 
 An unofficial guide to the new Renault Duster for buyers in Bangalore. It compares all 14 variants on price and features, and shows each one on a 3D car you can turn, open up and see through.
 
+**Live site: https://adityakad.github.io/duneline/**
+
 ![The Duster driving across dunes at dusk, under the headline "Which Duster?"](docs/desktop.jpg)
 
 This project isn't made, approved or sponsored by Renault. It uses no Renault logo, photos or model files.
@@ -27,6 +29,8 @@ npm run dev      # http://localhost:5178
 npm test         # checks prices, features and the offer's end
 npm run build    # writes the finished site to dist/
 ```
+
+Every push to `main` runs the tests, then builds and publishes the site to GitHub Pages.
 
 To see the page on another date while developing, open `http://localhost:5178/?now=2027-01-01T00:00`.
 
