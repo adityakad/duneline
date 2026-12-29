@@ -1,7 +1,10 @@
 """Step 1: turn every shape in car.py into a mesh, several at a time. Needs only numpy.
 
     python blender/parts.py [name,name...]     (no names = everything)
+
+CAR=victoris in front of any step builds the Victoris instead of the Duster.
 """
+import importlib
 import os
 import sys
 import time
@@ -17,7 +20,9 @@ sys.path.insert(0, HERE)
 import car as C
 import sdf
 
-OUT = os.path.join(HERE, '.cache')
+CAR = os.environ.get('CAR', 'duster')
+other = importlib.import_module(CAR) if CAR != 'duster' else None
+OUT = os.path.join(HERE, '.cache', '' if CAR == 'duster' else CAR)
 W = C.WHEEL_R + 0.012
 
 
@@ -128,6 +133,10 @@ PANELS = {
     'door_badge': (0.004, C.badge_area, ((-0.92, 0.70, 0.84), (-0.57, 0.95, 1.01)), 0.0080, True, 0.006),
     'handle_cups': (0.0012, C.cup_area, ((-0.08, 0.80, 0.89), (0.10, 0.92, 1.00)), 0.0070, True, 0),
 }
+
+EXTRA = {}
+if other:
+    other.recipes(PARTS, PANELS, EXTRA)
 
 
 def surface_of(name):

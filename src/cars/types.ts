@@ -115,8 +115,8 @@ export interface CarInfo {
   name: string
   /** Where its page is, from the site's root */
   path: string
-  /** Whether its 3D likeness is built. Never show another car in its place. */
-  model: boolean
+  /** The variant its 3D likeness wears at the top of the page, or null until one is built. Never show another car in its place. */
+  model: { hero: string; dual?: boolean } | null
   engines: EngineId[]
   gearboxes: GearboxId[]
   fuels: Fuel[]

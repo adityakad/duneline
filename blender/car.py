@@ -874,6 +874,8 @@ def seam(view, points, side, width=0.0062, lift=0.0008):
     if side == 'both':
         v = np.concatenate([v, v * [1, -1, 1]])
         q = np.concatenate([q, q[:, ::-1] + 2 * n])
+    elif side == 'left':
+        v, q = v * [1, -1, 1], q[:, ::-1]
     return v, q
 
 

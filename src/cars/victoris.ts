@@ -2,9 +2,10 @@
 //
 // How each entry was settled (checked on 29 Dec 2026):
 // - Prices: the ex-showroom prices are the same on CarDekho and Autocar India. On-road prices are CarDekho's, as for the Duster.
-// - A feature is listed when the launch lists (Autocar India, RushLane, 91Wheels) and a current spec sheet agree.
-// - "No" needs two sources saying so. Anything they contradict each other on is "disputed", and
-//   docs/victoris-dealer-checklist.md holds both sides of it.
+// - Features: Maruti Suzuki's own feature sheet, photographed by RushLane at the launch in September 2025, checked against
+//   the launch lists (Autocar India, RushLane, 91Wheels) and the current spec sheets (CarDekho, Autocar India).
+// - Where those disagree, the maker's sheet decides if another source backs it. If both current spec sheets say something
+//   else, the car may have changed since, so it is "disputed". docs/victoris-dealer-checklist.md holds both sides.
 import { type CarInfo, type Engine, type EngineId, type FeatureId, type FeatureSet, type GearboxId, type Variant } from './types'
 
 export const VICTORIS_ENGINES = {
@@ -46,25 +47,18 @@ const ADDS: Record<Trim, (s: Spec) => FeatureSet> = {
   'zxi-plus-o': () => SUNROOF,
 }
 
-/** What two sources say a variant goes without, unless its own list has it */
+/** What the maker's sheet and a second source say a variant goes without, unless its own list has it */
 const NOT_ON: [FeatureId[], (s: Spec) => boolean][] = [
   [['awd', 'hillDescent', 'adas', 'sunroof'], () => true],
   [['driveModes'], ({ engine }) => engine !== 'm15h'],
-  [['autoHold', 'paddles'], ({ gearbox }) => gearbox === 'manual'],
-  [['tpms', 'cruise', 'connected', 'mirrors'], ({ trim }) => trim === 'lxi'],
+  [['autoHold', 'paddles', 'blindSpot'], () => true],
+  [['rearCamera', 'tpms', 'cruise', 'connected'], ({ trim }) => trim === 'lxi'],
   [['charger', 'fogLamps', 'tailgate', 'leatherette'], ({ trim }) => trim === 'lxi' || trim === 'vxi'],
-  [['frontSensors', 'cam360', 'hud', 'ventSeats', 'powerSeats', 'ambient'], ({ trim }) => !trim.startsWith('zxi-plus')],
-  [['blindSpot'], (s) => !splitOnBlindSpot(s)],
+  [['frontSensors', 'cam360', 'hud', 'ventSeats', 'powerSeats', 'ambient', 'mirrors'], ({ trim }) => !trim.startsWith('zxi-plus')],
 ]
 
-const petrolAuto = ({ engine, gearbox }: Spec) => engine === 'k15' && gearbox === 'auto'
-const splitOnBlindSpot = (s: Spec) => petrolAuto(s) && !s.trim.startsWith('zxi-plus')
 const DISPUTES: [FeatureId, (s: Spec) => boolean][] = [
-  ['rearCamera', ({ trim }) => trim === 'lxi'],
-  ['blindSpot', splitOnBlindSpot],
   ['leatherette', ({ trim }) => trim === 'zxi' || trim === 'zxi-o'],
-  ['mirrors', ({ trim }) => trim === 'vxi' || trim === 'zxi' || trim === 'zxi-o'],
-  ['paddles', ({ engine }) => engine === 'm15h'],
 ]
 
 const listFor = (s: Spec): FeatureSet => {
@@ -128,7 +122,7 @@ export const VICTORIS: CarInfo = {
   maker: 'Maruti',
   name: 'Victoris',
   path: 'victoris/',
-  model: false,
+  model: { hero: 'victoris-zxi-plus-o-k15-auto', dual: true },
   engines: ['k15', 'k15c', 'm15h'],
   gearboxes: ['manual', 'auto'],
   fuels: ['petrol', 'cng', 'hybrid'],
@@ -167,13 +161,14 @@ export const VICTORIS: CarInfo = {
     ['Autocar India: Bangalore prices', 'https://www.autocarindia.com/cars/maruti-suzuki/victoris/price-in-bangalore'],
     ['Autocar India: variants and spec sheets', 'https://www.autocarindia.com/cars/maruti-suzuki/victoris/variants'],
     ['Autocar India: which trim to buy', 'https://www.autocarindia.com/auto-features/maruti-victoris-variants-and-features-explained-437003'],
-    ['RushLane: variants and features', 'https://www.rushlane.com/new-maruti-victoris-variants-features-specs-mileage-12529405.html'],
+    ['RushLane: Maruti Suzuki’s feature sheet, variants and photos', 'https://www.rushlane.com/new-maruti-victoris-variants-features-specs-mileage-12529405.html'],
     ['91Wheels: features by variant', 'https://www.91wheels.com/news/maruti-victoris-variant-wise-features-panoramic-sunroof-adas-more'],
     ['Autocar India: January 2027 price rise', 'https://www.autocarindia.com/car-news/maruti-to-hike-prices-by-up-to-rs-30000-in-january-2027-441599'],
   ],
   checked: 'Prices checked on 29 Dec 2026. On-road prices are estimates; confirm with a dealer. Maruti Suzuki has announced increases of up to ₹30,000 on some models from January 2027, and hasn’t said whether the Victoris is one of them.',
   about: [
     'This is an unofficial guide. It isn’t made, approved or sponsored by Maruti Suzuki. Maruti Suzuki and Victoris are names that belong to their owner.',
-    'There is no 3D Victoris here yet. “Sources differ” means the sites we checked contradict each other, so ask a dealer before you count on that feature.',
+    'The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Maruti Suzuki colour. The wheel covers on LXi and VXi are a plain stand-in, because our sources don’t show the real ones. Other small details may differ too, so go by the feature lists. The parts you see inside are a simple diagram.',
+    '“Sources differ” means the sources we checked contradict each other, so ask a dealer before you count on that feature.',
   ],
 }

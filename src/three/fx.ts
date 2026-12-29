@@ -4,6 +4,7 @@ import {
 } from 'three'
 import type { FeatureId } from '../data'
 import type { Car, Moves } from './car'
+import type { Look } from './looks'
 
 type P = [number, number, number]
 /** Looking from: angle round the car (0 = behind, 90 = its left, 180 = in front), height angle, distance */
@@ -16,17 +17,23 @@ type Effect =
   | { kind: 'glow'; parts: string[] }
   | { kind: 'wheels' }
 
-interface Show { shot: Shot; see?: boolean; move?: Partial<Moves>; fx: Effect[] }
+export interface Show { shot: Shot; see?: boolean; move?: Partial<Moves>; fx: Effect[] }
 
 const WHEELS: P[] = [[-1.33, 0.35, 0.92], [1.33, 0.35, 0.92], [-1.33, 0.35, -0.92], [1.33, 0.35, -0.92]]
 /** Over the rear seats, looking down at the front */
 const cabin = (at: P, dist = 3.3): Shot => ({ az: 13, el: 31, dist, at })
 const DASH: P = [-0.62, 1.09, 0.03], DIAL: P = [-0.64, 1.085, -0.365], WHEEL: P = [-0.5, 0.97, -0.365]
 
-/** How each listed feature is shown on the model. Positions are schematic. */
-export const SHOWS: Partial<Record<FeatureId, Show>> = {
+/** How each listed feature is shown on the model. Positions are schematic, and shared unless a car's look overrides them. */
+const SHOWS: Partial<Record<FeatureId, Show>> = {
   airbags: { shot: { az: 128, el: 22, dist: 4.9, at: [0, 0.95, 0] }, see: true, fx: [{ kind: 'bubble', at: [[-0.38, 1.02, -0.365], [-0.52, 1.0, 0.365], [0.02, 0.85, 0.62], [0.02, 0.85, -0.62], [0.35, 1.36, 0.6], [0.35, 1.36, -0.6]], size: 0.17 }] },
   esc: { shot: { az: 118, el: 18, dist: 6.2, at: [0, 0.6, 0] }, fx: [{ kind: 'wheels' }, { kind: 'pulse', at: [WHEELS[0], WHEELS[1]], size: 0.5 }] },
+  rearSensors: { shot: { az: 30, el: 24, dist: 5.8, at: [1.9, 0.5, 0] }, fx: [{ kind: 'fan', at: [2.16, 0.55, 0.52], turn: 8, spread: 58, reach: 1.3 }, { kind: 'fan', at: [2.18, 0.55, 0], turn: 0, spread: 58, reach: 1.3 }, { kind: 'fan', at: [2.16, 0.55, -0.52], turn: -8, spread: 58, reach: 1.3 }] },
+  awd: { shot: { az: 62, el: 26, dist: 6.4, at: [0.3, 0.4, 0] }, see: true, fx: [{ kind: 'glow', parts: ['drive_rear'] }, { kind: 'flow', from: [-1.15, 0.44, 0], to: [1.3, 0.4, 0] }, { kind: 'pulse', at: WHEELS, size: 0.36 }] },
+  hillDescent: { shot: { az: 128, el: 14, dist: 6.4, at: [0, 0.55, 0] }, fx: [{ kind: 'pulse', at: WHEELS, size: 0.4 }] },
+  driveModes: { shot: cabin([-0.3, 0.8, 0], 1.9), see: true, fx: [{ kind: 'pulse', at: [[-0.3, 0.79, 0]], size: 0.14 }] },
+  hud: { shot: cabin([-0.8, 1.16, -0.365], 1.8), see: true, fx: [{ kind: 'pulse', at: [[-0.8, 1.16, -0.365]], size: 0.17 }] },
+  rearAc: { shot: { az: 150, el: 34, dist: 3.4, at: [0.5, 0.85, 0] }, see: true, fx: [{ kind: 'flow', from: [0.18, 0.74, 0], to: [0.82, 1.0, 0] }] },
   tpms: { shot: { az: 100, el: 8, dist: 5.6, at: [0, 0.55, 0] }, fx: [{ kind: 'wheels' }] },
   rearCamera: { shot: { az: 28, el: 24, dist: 6.2, at: [1.9, 0.6, 0] }, fx: [{ kind: 'pulse', at: [[2.09, 1.075, 0]], size: 0.16 }, { kind: 'fan', at: [2.12, 0.5, 0], turn: 0, spread: 110, reach: 3.0 }] },
   blindSpot: { shot: { az: 62, el: 30, dist: 8.4, at: [0.9, 0.5, 0] }, fx: [{ kind: 'fan', at: [1.6, 0.55, 0.92], turn: -58, spread: 62, reach: 3.2 }, { kind: 'fan', at: [1.6, 0.55, -0.92], turn: 58, spread: 62, reach: 3.2 }] },
@@ -59,6 +66,8 @@ export const SHOWS: Partial<Record<FeatureId, Show>> = {
   mirrors: { shot: { az: 146, el: 14, dist: 4.5, at: [-0.6, 1.1, 0] }, move: { mirrors: 1 }, fx: [{ kind: 'glow', parts: ['mirror', 'mirror_l'] }] },
   wipers: { shot: { az: 154, el: 26, dist: 4.3, at: [-0.7, 1.25, 0] }, move: { wipers: 1 }, fx: [{ kind: 'glow', parts: ['wiper_a', 'wiper_b'] }] },
 }
+
+export const showOf = (look: Look, id: FeatureId | null): Show | undefined => (id ? look.shows[id] ?? SHOWS[id] : undefined)
 
 const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'
 const BILLBOARD = /* glsl */ `varying vec2 vP; uniform float uSize;
@@ -164,7 +173,7 @@ export class Effects {
 
   focus(id: FeatureId | null, tint: number) {
     this.clear()
-    const show = id ? SHOWS[id] : undefined
+    const show = showOf(this.car.look, id)
     const see = show?.see ?? false
     Object.assign(this.car.goal, { gate: 0, roof: 0, mirrors: 0, wipers: 0, lamps: 1 }, show?.move)
     if (!show) return see
@@ -181,7 +190,7 @@ export class Effects {
     const spots: P[] = []
     for (const id of ids) {
       if (id === 'wheels') { spots.push(WHEELS[0], WHEELS[1]); continue }
-      const show = SHOWS[id]
+      const show = showOf(this.car.look, id)
       if (!show) continue
       const [e] = show.fx
       if ('at' in e && Array.isArray(e.at[0])) spots.push((e.at as P[])[0])

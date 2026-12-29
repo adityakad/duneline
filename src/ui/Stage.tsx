@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { FeatureId, Variant } from '../data'
+import { useCar } from './car'
 import type { Mode, View } from '../three/stage'
 
 export interface StageCar { v: Variant; dual?: boolean; marks?: FeatureId[] }
@@ -8,6 +9,9 @@ export interface StageCar { v: Variant; dual?: boolean; marks?: FeatureId[] }
 export function Stage({ mode, cars, focus = null, see = false, label, className = '', children }: {
   mode: Mode; cars: StageCar[]; focus?: FeatureId | null; see?: boolean; label: string; className?: string; children?: ReactNode
 }) {
+  const car = useCar()
+  // the other cars' pages sit one folder down from the shared files
+  const root = car.path ? '../' : './'
   const canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<View | null>(null)
   const [state, setState] = useState<'wait' | 'live' | 'off'>('wait')
@@ -22,7 +26,7 @@ export function Stage({ mode, cars, focus = null, see = false, label, className 
     el.addEventListener('failed', fail)
     const go = () => import('../three/stage').then(({ getStudio, View }) => {
       if (gone) return
-      const studio = getStudio()
+      const studio = getStudio(car, root)
       if (!studio) return fail()
       const v = (view.current = new View(studio, el, mode, () => setState('live')))
       v.setCars(latest.current.cars)
@@ -37,7 +41,7 @@ export function Stage({ mode, cars, focus = null, see = false, label, className 
       view.current?.dispose()
       view.current = null
     }
-  }, [mode])
+  }, [mode, car, root])
 
   useEffect(() => { view.current?.setCars(latest.current.cars) }, [key])
   useEffect(() => { view.current?.focus(focus) }, [focus])
@@ -55,7 +59,7 @@ export function Stage({ mode, cars, focus = null, see = false, label, className 
         } : undefined}
       />
       {state === 'off' && (mode === 'hero'
-        ? <picture><source media="(max-aspect-ratio: 1/1)" srcSet={`${import.meta.env.BASE_URL}poster-tall.webp`} /><img className="poster" src={`${import.meta.env.BASE_URL}poster.webp`} alt="" /></picture>
+        ? <picture><source media="(max-aspect-ratio: 1/1)" srcSet={`${root}poster${car.path && `-${car.id}`}-tall.webp`} /><img className="poster" src={`${root}poster${car.path && `-${car.id}`}.webp`} alt="" /></picture>
         : <p className="no3d">The 3D car needs WebGL, which this browser has turned off. Prices and features still work.</p>)}
       {movable && state === 'live' && (
         <div className="turners">

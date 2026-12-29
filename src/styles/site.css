@@ -90,6 +90,7 @@ h4 { font-size: 0.95rem; font-weight: 650; color: var(--soft); }
 .cars a:hover { background: rgb(251 238 224 / 0.16); }
 .cars a[aria-current] { background: var(--ink); color: var(--night); }
 .hero h1 { font-size: clamp(3rem, 9.4vw, 8.6rem); line-height: 0.86; margin-bottom: 0.28em; }
+.hero[data-car='victoris'] h1 { font-size: clamp(3rem, 8.6vw, 7.9rem); }
 .hero h1 span { display: block; animation: horizon 1.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .hero h1 span + span { animation-delay: 0.12s; }
 @keyframes horizon { from { font-stretch: 50%; opacity: 0; } }
@@ -215,7 +216,7 @@ summary::before { content: '+'; font-weight: 700; width: 1ch; }
 details[open] summary::before { content: '−'; }
 
 /* the display face draws a tiny plus sign, and ZXi+ is not ZXi */
-[data-car='victoris'] :is(.matches h4, .detail h3, .verdict h3) { font-family: var(--body); font-stretch: 100%; font-weight: 700; }
+[data-car='victoris'] :is(.matches h4, .detail h3, .verdict h3, .tag strong) { font-family: var(--body); font-stretch: 100%; font-weight: 700; }
 
 /* a car without a 3D model: the details take the picture's place */
 .now { display: none; }

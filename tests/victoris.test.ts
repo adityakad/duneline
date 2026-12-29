@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { lookOf } from '../src/three/looks'
 import { NO_ANSWERS, choose, gearOf, type Answers } from '../src/choose'
 import { DUSTER } from '../src/cars/duster'
 import { VICTORIS } from '../src/cars/victoris'
@@ -70,16 +72,37 @@ test('features sit on the variants the sources give them to', () => {
   assert.equal(featureText(v('VXi Hybrid'), 'driverDisplay'), '10.25-inch')
   assert.equal(featureText(v('VXi CNG'), 'driverDisplay'), '4.2-inch')
   assert.equal(featureText(v('LXi CNG'), 'tpms'), 'No')
+  // settled by Maruti Suzuki's own sheet
+  for (const id of ['blindSpot', 'mirrors'] as const) assert.equal(featureText(v('ZXi(O) Petrol Automatic'), id), 'No')
+  for (const id of ['paddles', 'autoHold'] as const) { assert.equal(featureText(v('ZXi+ Hybrid'), id), 'No'); assert.equal(featureText(v('VXi Petrol Automatic'), id), 'Yes') }
+  assert.equal(featureText(v('LXi Petrol Manual'), 'rearCamera'), 'No')
 })
 
 test('what the sources contradict each other on is shown as that, not as yes or no', () => {
   assert.equal(featureText(v('ZXi Petrol Manual'), 'leatherette'), 'Sources differ')
-  assert.equal(featureText(v('ZXi(O) Petrol Automatic'), 'blindSpot'), 'Sources differ')
-  assert.equal(featureText(v('LXi Petrol Manual'), 'rearCamera'), 'Sources differ')
   assert.ok(upgrade(v('ZXi Petrol Manual'), v('ZXi+ Petrol Manual'), 'ex').unconfirmed.includes('leatherette'))
-  const r = ask({ budget: 1530000, gear: 'auto', wants: ['blindSpot'] }).ask
+  const r = ask({ budget: 1530000, gear: 'auto', wants: ['leatherette'] }).ask
   assert.equal(r?.disputed, true)
-  assert.deepEqual(r?.cars.map(shortName), ['VXi Petrol Automatic', 'ZXi Petrol Automatic', 'ZXi(O) Petrol Automatic'])
+  assert.deepEqual(r?.cars.map(shortName), ['ZXi Petrol Automatic', 'ZXi(O) Petrol Automatic'])
+})
+
+test('every 3D model exists, and starts on a variant its car has', () => {
+  for (const c of CARS) if (c.model) {
+    assert.ok(variantById(c, c.model.hero), c.id)
+    for (const x of c.variants) assert.ok(lookOf(c.id).dress(x).wheels.length, x.id)
+    for (const f of ['car.glb', 'car-lite.glb', 'shadow.png']) assert.ok(existsSync(`public/${lookOf(c.id).folder}${f}`), `${c.id} ${f}`)
+  }
+})
+
+test('the 3D Victoris wears what each variant has', () => {
+  const dress = lookOf('victoris').dress
+  assert.deepEqual(dress(v('LXi Petrol Manual')).wheels, ['tyre17', 'wheel_cover17'])
+  assert.deepEqual(dress(v('ZXi Hybrid')).wheels, ['tyre17', 'wheel_alloy17'])
+  assert.deepEqual(dress(v('ZXi+ Hybrid')).wheels, ['tyre17', 'wheel_alloy17', 'wheel_facets'])
+  for (const x of all) {
+    const { parts } = dress(x)
+    assert.deepEqual([parts.battery, parts.gas_tanks, parts.drive_rear, parts.rails], [fuelOf(x) === 'hybrid', fuelOf(x) === 'cng', !!x.features.awd, x.name !== 'LXi'], x.id)
+  }
 })
 
 test('upgrade: ZXi to ZXi(O) is the sunroof and nothing else', () => {

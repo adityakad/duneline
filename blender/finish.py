@@ -10,11 +10,11 @@ import assemble as A
 import car as C
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BUILD = os.path.join(HERE, '.cache')
-NO_BAKE = {'glass', 'lens', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'seam'}
+BUILD = A.P.OUT
+NO_BAKE = {'glass', 'lens', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'gas', 'seam'}
 # Thin trim that lies on the body would smudge the paint round it
 ON_TOP = {'door_badge', 'name_front', 'name_rear'}
-SEE_THROUGH = {'glass', 'lens', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'seam'}
+SEE_THROUGH = {'glass', 'lens', 'lamp', 'red', 'fog', 'white', 'cells', 'drive', 'hybrid', 'gas', 'seam'}
 
 
 def cycles(samples):
@@ -124,14 +124,14 @@ def export(obs):
 
     for o in car:
         o.hide_render = material_of(o) in SEE_THROUGH
-    A.place_wheels(obs, 'tyre18', 'wheel_alloy18')
+    A.place_wheels(obs)
     ground_shadow(os.path.join(BUILD, 'shadow.png'))
     for o in list(bpy.data.objects):
         if o.name.split('_-')[0].split('_1.')[0] in A.WHEEL_KIND and o not in wheel:
             bpy.data.objects.remove(o)
     print('shadow baked', round(time.time() - t, 1), 's')
 
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'duster.blend'), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, A.P.CAR + '.blend'), compress=True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(BUILD, 'car.glb'), export_format='GLB', export_yup=True, export_normals=True,
         export_texcoords=False, export_materials='EXPORT', export_vertex_color='ACTIVE',

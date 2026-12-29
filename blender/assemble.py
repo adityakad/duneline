@@ -47,6 +47,8 @@ MATS = {
     'dash': ((0.035, 0.035, 0.040), 0.0, 0.6, {}),
     'drive': ((0.40, 0.42, 0.45), 0.8, 0.4, {}),
     'hybrid': ((0.10, 0.55, 0.52), 0.3, 0.4, {}),
+    'gas': ((0.62, 0.42, 0.08), 0.3, 0.4, {}),
+    'rail': ((0.50, 0.51, 0.53), 0.9, 0.36, {}),
 }
 
 # part: (material, triangles to keep)
@@ -80,6 +82,11 @@ PIVOTS = {
     'mirror_r': (-0.625, 0.862, 1.13), 'mirror_l': (-0.625, -0.862, 1.13),
     'wiper_a_pivot': (-0.985, -0.56, 1.170), 'wiper_b_pivot': (-0.985, 0.02, 1.170),
 }
+
+SHOWN, HIDDEN = ('tyre18', 'wheel_alloy18'), ('engine', 'motor', 'battery', 'cable')
+if P.other:
+    LOOK.update(P.EXTRA)
+    WHEEL_KIND, SHOWN, HIDDEN, PIVOTS = P.other.WHEELS, P.other.SHOWN, P.other.HIDDEN, P.other.PIVOTS
 
 
 def principled(mat):
@@ -265,11 +272,11 @@ def assemble(names=None, scale=1.0):
     return obs
 
 
-def place_wheels(obs, tyre, rim):
+def place_wheels(obs):
     """Four copies for a render. The website places its own."""
     for ax in (C.AXLE_F, C.AXLE_R):
         for s in (1, -1):
-            for n in (tyre, rim, 'brake', 'caliper'):
+            for n in (*SHOWN, 'brake', 'caliper'):
                 o = bpy.data.objects.new(f'{n}_{ax}_{s}', obs[n].data)
                 bpy.context.collection.objects.link(o)
                 o.location = (ax, s * C.WHEEL_Y, C.HUB_Z)
@@ -360,9 +367,9 @@ def render(folder, views, size=(760, 480)):
 if __name__ == '__main__':
     if ARGS[0] == 'preview':
         o = assemble()
-        for n in ('engine', 'motor', 'battery', 'cable'):
+        for n in HIDDEN:
             o[n].hide_render = True
-        place_wheels(o, 'tyre18', 'wheel_alloy18')
+        place_wheels(o)
         studio()
         render(ARGS[1], ARGS[2].split(',') if len(ARGS) > 2 else ['front34', 'rear34', 'side', 'front', 'rear', 'top'])
     elif ARGS[0] == 'export':

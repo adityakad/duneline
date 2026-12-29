@@ -1,6 +1,6 @@
 # Duneline
 
-An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. The Renault Duster (14 variants) comes with a 3D car you can turn, open up and see through. The Maruti Victoris (21 variants) has prices and features so far, and its 3D car comes later. More cars are added one at a time.
+An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. It covers the Renault Duster (14 variants) and the Maruti Victoris (21 variants), each with a 3D car you can turn, open up and see through. More cars are added one at a time.
 
 **Live site: https://adityakad.github.io/duneline/**
 
@@ -41,7 +41,8 @@ To see the page on another date while developing, open `http://localhost:5178/?n
 1. Write its facts in `src/cars/<car>.ts`, following `victoris.ts`. Variant ids must be unique across the whole site, because shared links hold them.
 2. Add it to `CARS` and `ENGINES` in `src/data.ts`, and its engine colours to `src/styles/site.css`.
 3. Copy `victoris/index.html` to `<car>/index.html`, change its `data-car` and texts, and list it in `vite.config.ts`.
-4. Leave `model: false` until its own 3D likeness exists. The page then shows facts only.
+4. Leave `model: null` until its own 3D likeness exists. The page then shows facts only.
+5. For the 3D car, copy how [`blender/victoris.py`](blender/victoris.py) replaces the shapes in `car.py`, then describe the result in [`src/three/looks.ts`](src/three/looks.ts).
 
 The Duster stays at the site's root, so links shared before there were other cars still work.
 
@@ -49,7 +50,7 @@ The Duster stays at the site's root, so links shared before there were other car
 
 - **Page:** React, TypeScript and Vite. There is no server. Each car's prices and features are in its own file in [`src/cars/`](src/cars).
 - **3D:** three.js with hand-written shaders for the dunes, sky, dust and see-through effect. One graphics context draws every 3D picture on the page.
-- **Car:** built from code, with no downloaded models. `blender/car.py` describes its shapes in Python, and Blender adds materials and soft shadows. It is a close likeness, not a scan.
+- **Car:** built from code, with no downloaded models. `blender/car.py` describes the Duster's shapes in Python, `blender/victoris.py` the Victoris's, and Blender adds materials and soft shadows. Each is a close likeness, not a scan.
 
 To rebuild the car (Python with NumPy, and Blender 5.3):
 
@@ -58,6 +59,8 @@ python blender/parts.py
 blender --background --python blender/assemble.py -- export
 node scripts/pack-model.mjs
 ```
+
+Put `CAR=victoris` in front of all three for the Victoris.
 
 The prices appear before the 3D loads. Phones get a lighter model. With reduced motion switched on, the scenes are still. Without WebGL, the prices and comparisons still work.
 

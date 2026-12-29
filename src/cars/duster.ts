@@ -143,7 +143,7 @@ export const DUSTER: CarInfo = {
   maker: 'Renault',
   name: 'Duster',
   path: '',
-  model: true,
+  model: { hero: 'iconic-p13-dct' },
   engines: ['p10', 'p13', 'hyb'],
   gearboxes: ['manual', 'dct', 'auto'],
   fuels: ['petrol', 'hybrid'],

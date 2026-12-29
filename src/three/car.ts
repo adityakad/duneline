@@ -3,31 +3,30 @@ import {
   MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type IUniform,
   Vector3, type Material, type Texture, type WebGLProgramParametersWithUniforms,
 } from 'three'
-import { ENGINES, shortName, type Variant } from '../data'
+import { ENGINES, type Variant } from '../data'
+import type { Look } from './looks'
 
-/** The paint shows the engine, matching the bars. It isn't a Renault colour. */
-export const PAINT: Record<string, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b }
-export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da }
-
-const FRONT = -1.3285, REAR = 1.3285, TRACK = 0.785, HUB = 0.35
+/** The paint shows the engine, matching the bars. It isn't one of the maker's colours. */
+export const PAINT: Record<string, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b, k15: 0xa80e16, k15c: 0xb8720c, m15h: 0x0b7f7b }
+export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da, k15: 0xff6a6f, k15c: 0xffc05a, m15h: 0x5fe3da }
 
 /** Parts redrawn as glowing contour lines in the see-through view */
 const SHELL = new Set([
   'body_paint', 'bonnet', 'cowl', 'roof_paint', 'cladding', 'frame_black', 'glass_side', 'glass_front', 'bumper_frame', 'gate_paint', 'gate_rim',
   'gate_band', 'gate_glass', 'spoiler', 'rails', 'mirror', 'mirror_l', 'mirror_lower', 'mirror_lower_l', 'rear_frame',
-  'sunroof_front', 'sunroof_rear', 'lower_grille', 'tail_housing', 'under_panel',
+  'sunroof_front', 'sunroof_rear', 'lower_grille', 'tail_housing', 'under_panel', 'upper_bar',
 ])
 
 const LININGS: [string, Color, Color][] = [
   ['seat', new Color(0x2b2933), new Color(0xa294a8)],
   ['dash', new Color(0x1d1b23), new Color(0x8b7f98)],
 ]
-const SOLID = new Set(['seat', 'dash', 'drive', 'hybrid', 'rubber', 'steel_black', 'alloy_dark', 'rim', 'disc'])
+const SOLID = new Set(['seat', 'dash', 'drive', 'hybrid', 'gas', 'rubber', 'steel_black', 'alloy_dark', 'rim', 'disc'])
 
 /** Parts that change with the variant, so they need a material to themselves */
 const OWN: Record<string, string> = {
   roof_paint: 'roof', sunroof_front: 'sunglass', sunroof_rear: 'sunglass', spoiler: 'trim', mirror: 'mirrorcap', mirror_l: 'mirrorcap',
-  bumper_frame: 'frames', rear_frame: 'frames', name_front: 'letters', name_rear: 'letters', wheel_alloy17: 'rim', wheel_plain18: 'rim',
+  bumper_frame: 'frames', rear_frame: 'frames', name_front: 'letters', name_rear: 'letters', wheel_alloy17: 'rim', wheel_plain18: 'rim', wheel_cover17: 'rim', handles: 'handles',
 }
 
 /** How strongly the dusk shows in the car's surfaces */
@@ -72,7 +71,7 @@ export class Car {
   private roofAt = new Vector3()
   screens: Record<'touch' | 'dial', Mesh>
 
-  constructor(source: Object3D, private env: Texture) {
+  constructor(source: Object3D, private env: Texture, readonly look: Look) {
     this.contour = this.makeContour()
     this.plate.width = 512
     this.plate.height = 112
@@ -157,6 +156,8 @@ export class Car {
       roof: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
       mirrorcap: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
       trim: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
+      handles: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
+      rail: () => std(0xb4b6bc, 0.85, 0.34),
       frames: () => std(0xb4b6bc, 0.85, 0.34),
       plastic: () => std(0x1a1a1d, 0, 0.66),
       gloss: () => phys(0x060608, 0, 0.16, { envMapIntensity: 0.5 }),
@@ -182,6 +183,7 @@ export class Car {
       dash: () => std(0x1d1b23, 0, 0.6, { emissive: 0x3a2452, emissiveIntensity: 0 }),
       drive: () => std(0x9a9ca6, 0.75, 0.38, { emissive: 0xff8b3d, emissiveIntensity: 0 }),
       hybrid: () => std(0x1c9c95, 0.3, 0.4, { emissive: 0x2ff0e0, emissiveIntensity: 0 }),
+      gas: () => std(0xb9801c, 0.3, 0.4, { emissive: 0xffb03a, emissiveIntensity: 0 }),
       seam: () => std(0x020203, 0, 0.9),
     }
     const m = (make[name] ?? make.plastic)() as MeshStandardMaterial
@@ -200,7 +202,7 @@ export class Car {
       if (!m.isMesh) return
       parts[m.name] = m
       const mat = (m.material as Material).name
-      m.material = this.material(OWN[m.name] ?? mat)
+      m.material = this.material(this.look.own?.[m.name] ?? OWN[m.name] ?? mat)
     })
     // the left mirror's pivot shares its name with the mirror cap, so the file numbers it
     this.nodes.mirror_left = parts.mirror_l.parent!
@@ -215,11 +217,12 @@ export class Car {
     if (parts.glass_side) for (const g of ['glass_side', 'glass_front', 'gate_glass', 'lamp_cover']) if (parts[g]) parts[g].renderOrder = 2
 
     // Wheels: one of each kind in the file, four on the car
-    const kinds = ['tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_plain18', 'brake', 'caliper']
+    const { front: ahead, rear: behind, track, hub, plates } = this.look
+    const kinds = [...this.look.wheels, 'brake', 'caliper']
     for (const k of kinds) parts[k]?.removeFromParent()
-    for (const x of [FRONT, REAR]) for (const side of [1, -1]) {
+    for (const x of [ahead, behind]) for (const side of [1, -1]) {
       const corner = new Group(), spin = new Group()
-      corner.position.set(x, HUB, TRACK * side)
+      corner.position.set(x, hub, track * side)
       // the file's wheel faces -z; turn it round for the other side
       corner.rotation.y = side > 0 ? Math.PI : 0
       for (const k of kinds) {
@@ -241,15 +244,15 @@ export class Car {
     const plateMat = new MeshStandardMaterial({ map: this.plateMap, roughness: 0.6, emissive: 0xffffff, emissiveMap: this.plateMap, emissiveIntensity: 0.16 })
     this.patch(plateMat)
     const front = new Mesh(new PlaneGeometry(0.486, 0.106), plateMat)
-    front.position.set(-2.1712, 0.627, 0)
+    front.position.set(...plates.front, 0)
     front.rotation.y = -Math.PI / 2
     this.body.add(front)
     const gate = this.nodes.tailgate
     const back = new Mesh(front.geometry, plateMat)
-    back.position.set(2.0712 - gate.position.x, 0.985 - gate.position.y, 0)
+    back.position.set(plates.rear[0] - gate.position.x, plates.rear[1] - gate.position.y, 0)
     back.rotation.set(0, Math.PI / 2, 0)
     back.rotation.order = 'YXZ'
-    back.rotation.x = -0.122
+    back.rotation.x = plates.rear[2]
     gate.add(back)
     this.body.add(copy)
   }
@@ -260,15 +263,9 @@ export class Car {
     this.dual = dual
     const f = v.features
     const show = (n: string, on: boolean) => { if (this.nodes[n]) this.nodes[n].visible = on }
-    const plain = v.trim === 'authentic'
-    show('rails', !plain)
-    show('fog_lamps', !!f.fogLamps)
-    show('engine', true)
-    for (const n of ['motor', 'battery', 'cable']) show(n, v.engine === 'hyb')
-    const wheels = String(f.wheels)
-    const rim = wheels.includes('steel') ? 'wheel_steel17' : wheels === '18-inch alloy' ? 'wheel_alloy18' : wheels === '18-inch' ? 'wheel_plain18' : 'wheel_alloy17'
-    const tyre = wheels.startsWith('18') ? 'tyre18' : 'tyre17'
-    for (const w of this.wheels) w.traverse((o) => { if (/^(tyre|wheel)/.test(o.name)) o.visible = o.name === rim || o.name === tyre })
+    const dress = this.look.dress(v)
+    for (const [part, on] of Object.entries(dress.parts)) show(part, on)
+    for (const w of this.wheels) w.traverse((o) => { if (/^(tyre|wheel)/.test(o.name)) o.visible = dress.wheels.includes(o.name) })
 
     this.paintNow.set(PAINT[v.engine])
     this.uGlow.value.set(GLOW[v.engine])
@@ -280,13 +277,18 @@ export class Car {
       m.color.copy(c)
       m.metalness = metal
     }
-    set('roof', dual ? dark : this.paintNow, dual ? 0 : 0.6)
-    set('mirrorcap', dual ? dark : this.paintNow, dual ? 0 : 0.6)
-    set('trim', plain ? this.paintNow : dark, plain ? 0.6 : 0)
-    const frames = this.mats.frames as MeshStandardMaterial
-    frames.color.set(plain ? 0x1a1a1d : 0xb4b6bc)
-    frames.metalness = plain ? 0 : 0.85
-    frames.roughness = plain ? 0.66 : 0.34
+    const finish = (n: string, as: 'paint' | 'roof' | 'black') => {
+      const black = as === 'black' || (as === 'roof' && dual)
+      set(n, black ? dark : this.paintNow, black ? 0 : 0.6)
+    }
+    finish('roof', 'roof')
+    finish('mirrorcap', dress.mirrors)
+    finish('trim', dress.trim)
+    finish('handles', dress.handles)
+    const frames = this.mats.frames as MeshStandardMaterial, bare = dress.frames === 'black'
+    frames.color.set({ silver: 0xb4b6bc, grey: 0x5c5e64, black: 0x1a1a1d }[dress.frames])
+    frames.metalness = bare ? 0 : 0.85
+    frames.roughness = bare ? 0.66 : 0.34
     const sun = this.mats.sunglass as MeshPhysicalMaterial
     sun.color.copy(f.sunroof ? new Color(0x05060a) : dual ? dark : this.paintNow)
     sun.metalness = f.sunroof ? 0 : 0.6
@@ -302,10 +304,10 @@ export class Car {
     g.fillStyle = '#15122b'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    const text = v.engine === 'hyb' ? v.name.replace('Hybrid ', '') + ' HYBRID' : shortName(v)
+    const text = this.look.plate(v)
     let size = 64
-    do { g.font = `700 ${size}px "Instrument Sans Variable", sans-serif`; size -= 2 } while (g.measureText(text.toUpperCase()).width > 470)
-    g.fillText(text.toUpperCase(), 256, 60)
+    do { g.font = `700 ${size}px "Instrument Sans Variable", sans-serif`; size -= 2 } while (g.measureText(text).width > 470)
+    g.fillText(text, 256, 60)
     this.plateMap.needsUpdate = true
   }
 
@@ -338,10 +340,11 @@ export class Car {
 
   /** Lift each wheel to the ground under it, and tilt the body to match */
   ride(heightAt: (x: number) => number, sway: number) {
-    const f = heightAt(FRONT), r = heightAt(REAR)
-    for (const w of this.wheels) w.position.y = HUB + (w.position.x < 0 ? f : r)
+    const { front, rear, hub } = this.look
+    const f = heightAt(front), r = heightAt(rear)
+    for (const w of this.wheels) w.position.y = hub + (w.position.x < 0 ? f : r)
     this.body.position.y = (f + r) / 2 + Math.sin(sway * 5.1) * 0.004
-    this.body.rotation.z = Math.atan2(r - f, REAR - FRONT) * 0.9
+    this.body.rotation.z = Math.atan2(r - f, rear - front) * 0.9
     this.body.rotation.x = Math.sin(sway * 1.7) * 0.006
   }
 
@@ -395,6 +398,7 @@ export class Car {
       m.emissiveIntensity = open * 0.22
     }
     ;(this.mats.drive as MeshStandardMaterial).emissiveIntensity = open * 0.28
+    if (this.mats.gas) (this.mats.gas as MeshStandardMaterial).emissiveIntensity = open * 0.5
     ;(this.mats.hybrid as MeshStandardMaterial).emissiveIntensity = open * 0.75
     for (const c of this.contours) c.visible = this.scan < 2.55
     this.root.updateMatrixWorld()

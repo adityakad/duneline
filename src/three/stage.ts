@@ -9,13 +9,13 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import type { FeatureId, Variant } from '../data'
+import type { CarInfo, FeatureId, Variant } from '../data'
 import { Car, GLOW, REFLECT } from './car'
 import { SKY_GLSL } from './dune'
-import { Effects, SHOWS, type Shot } from './fx'
+import { Effects, showOf, type Shot } from './fx'
+import { lookOf, type Look } from './looks'
 import { SUN, World } from './world'
 
-const BASE = import.meta.env.BASE_URL
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const small = () => Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches
 
@@ -33,7 +33,7 @@ class Studio {
   dpr: number
   bloom: boolean
 
-  constructor() {
+  constructor(readonly look: Look, root: string) {
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
     this.renderer.toneMapping = ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 0.70
@@ -44,8 +44,8 @@ class Studio {
     this.env = this.dusk()
     const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     this.assets = Promise.all([
-      gltf.loadAsync(`${BASE}model/${small() ? 'car-lite' : 'car'}.glb`),
-      new TextureLoader().loadAsync(`${BASE}model/shadow.png`),
+      gltf.loadAsync(`${root}${look.folder}${small() ? 'car-lite' : 'car'}.glb`),
+      new TextureLoader().loadAsync(`${root}${look.folder}shadow.png`),
     ]).then(([g, shadow]) => ({ car: g.scene, shadow }))
     requestAnimationFrame(this.tick)
     document.addEventListener('visibilitychange', () => { this.last = 0 })
@@ -110,9 +110,10 @@ class Studio {
 }
 
 let studio: Studio | null | undefined
-export function getStudio() {
+/** Each page has one car, so its first caller decides which model is loaded */
+export function getStudio(car: CarInfo, root: string) {
   if (studio !== undefined) return studio
-  try { studio = new Studio() } catch { studio = null }
+  try { studio = new Studio(lookOf(car.id), root) } catch { studio = null }
   if (import.meta.env.DEV) Object.assign(window, { studio })
   return studio
 }
@@ -201,7 +202,7 @@ export class View {
         c.dispose()
       }
       while (this.cars.length < list.length) {
-        const c = new Car(this.source!, this.studio.env)
+        const c = new Car(this.source!, this.studio.env, this.studio.look)
         this.cars.push(c)
         this.fx.push(new Effects(c))
         this.scene.add(c.root)
@@ -243,7 +244,7 @@ export class View {
       if (!c) return
       const see = this.fx[0].focus(id, c.variant ? GLOW[c.variant.engine] : 0xffc27a)
       c.goal.see = this.see || see ? 1 : 0
-      this.shot = id && SHOWS[id] ? SHOWS[id].shot : this.mode === 'hero' ? HERO : REST
+      this.shot = showOf(this.studio.look, id)?.shot ?? (this.mode === 'hero' ? HERO : REST)
       this.user = { az: 0, el: 0 }
       this.touch()
     })
@@ -253,7 +254,7 @@ export class View {
     this.see = on
     this.when(() => {
       const c = this.cars[0]
-      if (c) c.goal.see = on || (this.focusId && SHOWS[this.focusId]?.see) ? 1 : 0
+      if (c) c.goal.see = on || showOf(this.studio.look, this.focusId)?.see ? 1 : 0
       this.touch()
     })
   }
