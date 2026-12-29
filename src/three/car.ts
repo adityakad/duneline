@@ -27,7 +27,7 @@ const SOLID = new Set(['seat', 'seat_mid', 'accent', 'dash', 'drive', 'hybrid', 
 
 /** Parts that change with the variant, so they need a material to themselves */
 const OWN: Record<string, string> = {
-  roof_paint: 'roof', sunroof_front: 'sunglass', sunroof_rear: 'sunglass', spoiler: 'trim', mirror: 'mirrorcap', mirror_l: 'mirrorcap',
+  well_liner: 'well', roof_paint: 'roof', sunroof_front: 'sunglass', sunroof_rear: 'sunglass', spoiler: 'trim', mirror: 'mirrorcap', mirror_l: 'mirrorcap',
   bumper_frame: 'frames', rear_frame: 'frames', name_front: 'letters', name_rear: 'letters', wheel_alloy17: 'rim', wheel_cover17: 'rim', handles: 'handles',
 }
 
@@ -264,6 +264,8 @@ export class Car {
       hybrid: () => std(0x1c9c95, 0.3, 0.4, { emissive: 0x2ff0e0, emissiveIntensity: 0 }),
       gas: () => std(0xb9801c, 0.3, 0.4, { emissive: 0xffb03a, emissiveIntensity: 0 }),
       seam: () => std(0x020203, 0, 0.9),
+      // the wheel wells: deep shade, whichever way the light falls
+      well: () => phys(0x070709, 0, 1, { clearcoat: 0, specularIntensity: 0.15, envMapIntensity: 0.3 }, 'plain'),
     }
     const m = (make[name] ?? make.plastic)() as MeshStandardMaterial
     // a material's own reflection strength only counts when it carries the reflections itself
