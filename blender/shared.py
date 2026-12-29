@@ -6,7 +6,7 @@ Loaded last by parts.py, once a car's own shapes are in place.
 import numpy as np
 
 import car as C
-from sdf import Curve, box, box2, capsule, fillet, polygon, rmax, rmin, rot, smoothstep
+from sdf import Curve, box, box2, capsule, cut, fillet, polygon, rmax, rmin, rot, smoothstep
 
 _unit = lambda d: 1 / (1 + d * d) ** 0.5
 
@@ -439,8 +439,13 @@ def recipes(parts, panels, look):
 
     if 'cladding' in parts:
         f, area, _, m, k = parts['cladding'][:5]
-        parts['cladding'] = (f, area, 0.0076, m, k)
-        look['cladding'] = (look.get('cladding', ('plastic',))[0], 22000)
+
+        def trimmed(x, y, z, f=f):
+            # inside the wheel wells only a lip of it shows; behind that is the dark liner
+            return cut(f(x, y, z), np.maximum(C.arch_in(x, z) - 0.011, C.skin(x, y, z) + 0.024))
+        f = trimmed
+        parts['cladding'] = (f, area, 0.0064, m, k)
+        look['cladding'] = (look.get('cladding', ('plastic',))[0], 26000)
     look['well_liner'] = ('seam', 3000)
     if 'grille_teeth' in parts and 'grille_teeth' not in look:
         look['grille_teeth'] = ('plastic', 6000)

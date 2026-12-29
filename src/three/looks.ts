@@ -89,7 +89,7 @@ const VICTORIS: Look = {
 
 const SIERRA: Look = {
   folder: 'model/sierra/', front: -1.365, rear: 1.365, track: 0.795, hub: 0.358,
-  plates: { front: [-2.1452, 0.59], rear: [2.2012, 0.514, 0], onBumper: true },
+  plates: { front: [-2.1712, 0.586], rear: [2.1572, 0.558, 0], onBumper: true },
   wheels: ['tyre17', 'tyre18', 'tyre19', 'wheel_steel17', 'wheel_cover17', 'wheel_alloy17', 'wheel_facets17', 'wheel_alloy18', 'wheel_facets18', 'wheel_alloy19', 'wheel_facets19'],
   own: {
     wheel_alloy17: 'steel_black', wheel_alloy18: 'steel_black', wheel_alloy19: 'steel_black', wheel_facets17: 'rim', wheel_facets18: 'rim', wheel_facets19: 'rim',
@@ -107,11 +107,11 @@ const SIERRA: Look = {
   },
   plate: ({ name, engine, gearbox }) => `${name} ${engine === 's15d' ? 'DIESEL' : engine === 's15t' ? 'TURBO' : gearbox === 'dct' ? 'DCT' : 'PETROL'}`.toUpperCase(),
   shows: {
-    rearCamera: { shot: { az: 28, el: 24, dist: 6.2, at: [1.9, 0.6, 0] }, fx: [{ kind: 'pulse', at: [[2.18, 0.72, 0]], size: 0.16 }, { kind: 'fan', at: [2.24, 0.5, 0], turn: 0, spread: 110, reach: 3.0 }] },
-    cam360: { shot: { az: 130, el: 46, dist: 8.4, at: [0, 0.4, 0] }, fx: [{ kind: 'pulse', at: [[-2.13, 0.75, 0], [2.18, 0.72, 0], [-0.62, 1.11, 0.99], [-0.62, 1.11, -0.99]], size: 0.17 }, { kind: 'fan', at: [0, 0.06, 0], turn: 0, spread: 360, reach: 3.7 }] },
+    rearCamera: { shot: { az: 28, el: 24, dist: 6.2, at: [1.9, 0.6, 0] }, fx: [{ kind: 'pulse', at: [[2.15, 0.70, 0]], size: 0.16 }, { kind: 'fan', at: [2.24, 0.5, 0], turn: 0, spread: 110, reach: 3.0 }] },
+    cam360: { shot: { az: 130, el: 46, dist: 8.4, at: [0, 0.4, 0] }, fx: [{ kind: 'pulse', at: [[-2.17, 0.75, 0], [2.15, 0.70, 0], [-0.68, 1.10, 0.97], [-0.68, 1.10, -0.97]], size: 0.17 }, { kind: 'fan', at: [0, 0.06, 0], turn: 0, spread: 360, reach: 3.7 }] },
     connected: { shot: { az: 48, el: 20, dist: 6, at: [1.3, 1.35, 0] }, fx: [{ kind: 'waves', at: [[1.6, 1.71, 0]], size: 0.9 }] },
-    fogLamps: { shot: { az: 152, el: 8, dist: 4.0, at: [-2.0, 0.65, 0.3] }, fx: [{ kind: 'pulse', at: [[-2.02, 0.617, 0.803], [-2.02, 0.617, -0.803]], size: 0.2 }] },
-    keyless: { shot: { az: 112, el: 10, dist: 4.4, at: [0, 0.9, 0.5] }, fx: [{ kind: 'waves', at: [[-0.098, 0.968, 0.93]], size: 0.55 }, { kind: 'glow', parts: ['handles'] }] },
+    fogLamps: { shot: { az: 152, el: 8, dist: 4.0, at: [-2.0, 0.65, 0.3] }, fx: [{ kind: 'pulse', at: [[-1.96, 0.592, 0.742], [-1.96, 0.592, -0.742]], size: 0.2 }] },
+    keyless: { shot: { az: 112, el: 10, dist: 4.4, at: [0, 0.9, 0.5] }, fx: [{ kind: 'waves', at: [[-0.097, 0.982, 0.91]], size: 0.55 }, { kind: 'glow', parts: ['handles'] }] },
     headlamps: { shot: { az: 158, el: 8, dist: 4.6, at: [-2.0, 0.85, 0] }, move: { lamps: 3 }, fx: [{ kind: 'glow', parts: ['drl', 'lamp_cells', 'lamp_cover'] }] },
     powerSeats: { shot: { az: 232, el: 20, dist: 3.4, at: [0.1, 0.85, 0] }, see: true, fx: [{ kind: 'pulse', at: [[0, 0.6, -0.62]], size: 0.15 }] },
     sunroof: { shot: { az: 138, el: 40, dist: 5.4, at: [0.3, 1.3, 0] }, move: { roof: 1 }, fx: [{ kind: 'glow', parts: ['sunroof_front', 'sunroof_rear'] }] },

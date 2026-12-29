@@ -159,6 +159,11 @@ def shade(mesh, f, offset=(0, 0, 0), flip=False):
     # where the shape's slope is unreliable (thin slivers), fall back to the flat face
     odd = np.sum(nor * face, axis=1) < 0.35
     nor[odd] = face[odd]
+    flat = getattr(C, 'FLAT', {}).get(mesh.name.split('.')[0])
+    if flat:
+        up = sdf._unit(sdf.gradient(flat, centres))
+        level = np.sum(up * face, axis=1) > 0.45
+        nor[level] = up[level]
     nor = settle(tri.ravel(), nor)
     if flip:
         nor[:, 1] *= -1
@@ -169,7 +174,7 @@ def shade(mesh, f, offset=(0, 0, 0), flip=False):
 # Big shiny panels, read over a wider step so that nothing smaller than a fingertip shows in the reflections
 SMOOTH = {'body_paint', 'bonnet', 'roof_paint', 'gate_paint', 'glass_front', 'glass_side', 'gate_glass', 'frame_black', 'fins', 'door_front', 'door_rear', 'fuel_flap'}
 # Shiny trim, left five times too fine for the same reason
-SHINY = {'spoiler', 'under_spoiler', 'spoiler_under', 'mirror', 'mirror_lower', 'bumper_frame', 'rear_frame', 'rails', 'lamp_panel', 'handles', 'gate_rim', 'gate_band'}
+SHINY = {'spoiler', 'under_spoiler', 'spoiler_under', 'mirror', 'mirror_lower', 'bumper_frame', 'rear_frame', 'rails', 'lamp_panel', 'handles', 'gate_rim', 'gate_band', 'cladding'}
 
 
 def panel(mesh, name):
