@@ -94,6 +94,7 @@ const SIERRA: Look = {
   own: {
     wheel_alloy17: 'steel_black', wheel_alloy18: 'steel_black', wheel_alloy19: 'steel_black', wheel_facets17: 'rim', wheel_facets18: 'rim', wheel_facets19: 'rim',
     wheel_cover17: 'alloy', mirror: 'gloss', mirror_l: 'gloss',
+    grille_teeth: 'plastic', // fades with the body in the see-through view
     // behind the painted front, the roof is black on every Sierra
     sunroof_rear: 'gloss',
   },
