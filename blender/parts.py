@@ -2,7 +2,7 @@
 
     python blender/parts.py [name,name...]     (no names = everything)
 
-CAR=victoris in front of any step builds the Victoris instead of the Duster.
+CAR=victoris or CAR=sierra in front of any step builds that car instead of the Duster.
 """
 import importlib
 import os

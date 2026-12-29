@@ -87,6 +87,7 @@ SHOWN, HIDDEN = ('tyre18', 'wheel_alloy18'), ('engine', 'motor', 'battery', 'cab
 if P.other:
     LOOK.update(P.EXTRA)
     WHEEL_KIND, SHOWN, HIDDEN, PIVOTS = P.other.WHEELS, P.other.SHOWN, P.other.HIDDEN, P.other.PIVOTS
+    GATE = getattr(P.other, 'GATE', GATE)
 
 
 def principled(mat):

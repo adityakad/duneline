@@ -155,7 +155,7 @@ export const SIERRA: CarInfo = {
   maker: 'Tata',
   name: 'Sierra',
   path: 'sierra/',
-  model: null,
+  model: { hero: 'sierra-accomplished-plus-s15t-auto' },
   engines: ['s15', 's15t', 's15d'],
   gearboxes: ['manual', 'dct', 'auto'],
   fuels: ['petrol', 'diesel'],
@@ -203,6 +203,7 @@ export const SIERRA: CarInfo = {
   checked: 'Prices checked on 29 Dec 2026. On-road prices are estimates; confirm with a dealer. Tata has announced increases of up to ₹35,000 across its cars from January 2027, and hasn’t said how much each Sierra goes up.',
   about: [
     'This is an unofficial guide. It isn’t made, approved or sponsored by Tata Motors. Tata and Sierra are names that belong to their owner. It covers the petrol and diesel Sierra, not the Sierra EV.',
+    'The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Tata colour. The wheel covers on Smart+ L and Pure are a plain stand-in, because our sources don’t show the real ones, and the 18-inch wheel borrows the 19-inch design. Other small details may differ too, so go by the feature lists. The parts you see inside are a simple diagram.',
     'The Dark edition is a paint and trim option on 23 of these variants. The spec sheets give it no extra features, so it isn’t counted as a separate variant. Tata calls its DCT a “DCA”.',
     '“Sources differ” means the sources we checked contradict each other, so ask a dealer before you count on that feature.',
   ],

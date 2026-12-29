@@ -1,6 +1,6 @@
 # Duneline
 
-An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. It covers the Renault Duster (14 variants), the Maruti Victoris (21) and the Tata Sierra (36). The Duster and Victoris each have a 3D car you can turn, open up and see through; the Sierra's comes next. More cars are added one at a time.
+An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. It covers the Renault Duster (14 variants), the Maruti Victoris (21) and the Tata Sierra (36). Each has a 3D car you can turn, open up and see through. More cars are added one at a time.
 
 **Live site: https://adityakad.github.io/duneline/**
 
@@ -50,7 +50,7 @@ The Duster stays at the site's root, so links shared before there were other car
 
 - **Page:** React, TypeScript and Vite. There is no server. Each car's prices and features are in its own file in [`src/cars/`](src/cars).
 - **3D:** three.js with hand-written shaders for the dunes, sky, dust and see-through effect. One graphics context draws every 3D picture on the page.
-- **Car:** built from code, with no downloaded models. `blender/car.py` describes the Duster's shapes in Python, `blender/victoris.py` the Victoris's, and Blender adds materials and soft shadows. Each is a close likeness, not a scan.
+- **Car:** built from code, with no downloaded models. `blender/car.py` describes the Duster's shapes in Python, `blender/victoris.py` and `blender/sierra.py` the others', and Blender adds materials and soft shadows. Each is a close likeness, not a scan.
 
 To rebuild the car (Python with NumPy, and Blender 5.3):
 
@@ -60,10 +60,10 @@ blender --background --python blender/assemble.py -- export
 node scripts/pack-model.mjs
 ```
 
-Put `CAR=victoris` in front of all three for the Victoris.
+Put `CAR=victoris` or `CAR=sierra` in front of all three for another car.
 
 The prices appear before the 3D loads. Phones get a lighter model. With reduced motion switched on, the scenes are still. Without WebGL, the prices and comparisons still work.
 
 ## Sources
 
-Duster prices were checked on 24 December 2026 and Victoris prices on 29 December 2026. On-road prices are estimates. The sources are linked at the bottom of the page.
+Duster prices were checked on 24 December 2026 and Victoris and Sierra prices on 29 December 2026. On-road prices are estimates. The sources are linked at the bottom of the page.

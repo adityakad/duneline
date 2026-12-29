@@ -6,6 +6,7 @@ import { SIERRA } from '../src/cars/sierra'
 import { VICTORIS } from '../src/cars/victoris'
 import { closest, featureText, fuelOf, price, shortName, torqueOf, upgrade, type FeatureId, type Variant } from '../src/data'
 import { readChoices, startOf, writeChoices } from '../src/link'
+import { lookOf } from '../src/three/looks'
 
 const all = SIERRA.variants
 const v = (name: string): Variant => all.find((x) => shortName(x) === name) ?? assert.fail(`no variant ${name}`)
@@ -125,5 +126,20 @@ test('the closest Sierra to another car, and back, keeps manual or automatic', (
   for (const other of [DUSTER, VICTORIS]) {
     for (const x of other.variants) assert.equal(gearOf(closest(x, SIERRA, 'ex')), gearOf(x), x.id)
     for (const x of all) assert.equal(gearOf(closest(x, other, 'ex')), gearOf(x), x.id)
+  }
+})
+
+test('the 3D Sierra wears what each variant has', () => {
+  const look = lookOf('sierra')
+  const wheels = (name: string) => look.dress(v(name)).wheels
+  assert.deepEqual(wheels('Smart+ Petrol Manual'), ['tyre17', 'wheel_steel17'])
+  assert.deepEqual(wheels('Pure Petrol Manual'), ['tyre17', 'wheel_cover17'])
+  assert.deepEqual(wheels('Pure L Petrol Manual'), ['tyre17', 'wheel_alloy17', 'wheel_facets17'])
+  assert.deepEqual(wheels('Adventure+ Diesel Manual'), ['tyre18', 'wheel_alloy18', 'wheel_facets18'])
+  assert.deepEqual(wheels('Accomplished+ Diesel Manual'), ['tyre19', 'wheel_alloy19', 'wheel_facets19'])
+  for (const x of all) {
+    const { parts, wheels: on } = look.dress(x)
+    assert.deepEqual([parts.rails, parts.fog_lamps], [x.name !== 'Smart+', !!x.features.fogLamps], x.id)
+    for (const w of on) assert.ok(look.wheels.includes(w), `${x.id}: ${w}`)
   }
 })

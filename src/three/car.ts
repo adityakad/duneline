@@ -7,14 +7,15 @@ import { ENGINES, type Variant } from '../data'
 import type { Look } from './looks'
 
 /** The paint shows the engine, matching the bars. It isn't one of the maker's colours. */
-export const PAINT: Record<string, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b, k15: 0xa80e16, k15c: 0xb8720c, m15h: 0x0b7f7b }
-export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da, k15: 0xff6a6f, k15c: 0xffc05a, m15h: 0x5fe3da }
+export const PAINT: Record<string, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b, k15: 0xa80e16, k15c: 0xb8720c, m15h: 0x0b7f7b, s15: 0xb8720c, s15t: 0xa80e16, s15d: 0x2c3fa3 }
+export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da, k15: 0xff6a6f, k15c: 0xffc05a, m15h: 0x5fe3da, s15: 0xffc05a, s15t: 0xff6a6f, s15d: 0x8c9bff }
 
 /** Parts redrawn as glowing contour lines in the see-through view */
 const SHELL = new Set([
   'body_paint', 'bonnet', 'cowl', 'roof_paint', 'cladding', 'frame_black', 'glass_side', 'glass_front', 'bumper_frame', 'gate_paint', 'gate_rim',
   'gate_band', 'gate_glass', 'spoiler', 'rails', 'mirror', 'mirror_l', 'mirror_lower', 'mirror_lower_l', 'rear_frame',
   'sunroof_front', 'sunroof_rear', 'lower_grille', 'tail_housing', 'under_panel', 'upper_bar',
+  'spoiler_under', 'vents',
 ])
 
 const LININGS: [string, Color, Color][] = [
@@ -66,6 +67,7 @@ export class Car {
   private plateMap: CanvasTexture
   private touch: Mesh
   private dial: Mesh
+  private third: Mesh
   private paintNow = new Color()
   private wiperClock = 0
   private roofAt = new Vector3()
@@ -83,10 +85,14 @@ export class Car {
     this.touch.position.set(-0.635, 1.095, 0.03)
     this.dial = screen(0.226, 0.085)
     this.dial.position.set(-0.655, 1.085, -0.365)
-    for (const s of [this.touch, this.dial]) {
+    // the passenger's own screen, on the cars that have one
+    this.third = screen(0.224, 0.126)
+    this.third.position.set(-0.635, 1.095, 0.33)
+    this.third.visible = false
+    for (const s of [this.touch, this.dial, this.third]) {
       s.rotation.y = Math.PI / 2
       s.material = new ShaderMaterial({
-        uniforms: { uGlow: this.uGlow, uTime: this.uTime, uAspect: { value: s === this.touch ? 1.78 : 2.6 } },
+        uniforms: { uGlow: this.uGlow, uTime: this.uTime, uAspect: { value: s === this.dial ? 2.6 : 1.78 } },
         vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: /* glsl */ `varying vec2 vUv; uniform vec3 uGlow; uniform float uTime, uAspect;
           void main() { vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0); float y = p.y * 9.0 + sin(p.x * 5.0 + uTime * 0.6) * 0.8;
@@ -249,11 +255,12 @@ export class Car {
     this.body.add(front)
     const gate = this.nodes.tailgate
     const back = new Mesh(front.geometry, plateMat)
-    back.position.set(plates.rear[0] - gate.position.x, plates.rear[1] - gate.position.y, 0)
+    const on = plates.onBumper ? this.body : gate
+    back.position.set(plates.rear[0] - on.position.x, plates.rear[1] - on.position.y, 0)
     back.rotation.set(0, Math.PI / 2, 0)
     back.rotation.order = 'YXZ'
     back.rotation.x = plates.rear[2]
-    gate.add(back)
+    on.add(back)
     this.body.add(copy)
   }
 
@@ -273,7 +280,8 @@ export class Car {
     paint.color.copy(this.paintNow)
     const dark = new Color(0x08080a)
     const set = (n: string, c: Color, metal: number) => {
-      const m = this.mats[n] as MeshPhysicalMaterial
+      const m = this.mats[n] as MeshPhysicalMaterial | undefined
+      if (!m) return // not every car has every painted part
       m.color.copy(c)
       m.metalness = metal
     }
@@ -285,7 +293,7 @@ export class Car {
     finish('mirrorcap', dress.mirrors)
     finish('trim', dress.trim)
     finish('handles', dress.handles)
-    const frames = this.mats.frames as MeshStandardMaterial, bare = dress.frames === 'black'
+    const frames = this.material('frames') as MeshStandardMaterial, bare = dress.frames === 'black'
     frames.color.set({ silver: 0xb4b6bc, grey: 0x5c5e64, black: 0x1a1a1d }[dress.frames])
     frames.metalness = bare ? 0 : 0.85
     frames.roughness = bare ? 0.66 : 0.34
@@ -293,6 +301,7 @@ export class Car {
     sun.color.copy(f.sunroof ? new Color(0x05060a) : dual ? dark : this.paintNow)
     sun.metalness = f.sunroof ? 0 : 0.6
     this.touch.visible = !!f.touchscreen
+    this.third.visible = !!f.passengerScreen
     this.dial.scale.set(f.driverDisplay === '10.25-inch' ? 1 : 0.69, 1, 1)
     this.drawPlate(v)
   }
@@ -399,7 +408,7 @@ export class Car {
     }
     ;(this.mats.drive as MeshStandardMaterial).emissiveIntensity = open * 0.28
     if (this.mats.gas) (this.mats.gas as MeshStandardMaterial).emissiveIntensity = open * 0.5
-    ;(this.mats.hybrid as MeshStandardMaterial).emissiveIntensity = open * 0.75
+    if (this.mats.hybrid) (this.mats.hybrid as MeshStandardMaterial).emissiveIntensity = open * 0.75
     for (const c of this.contours) c.visible = this.scan < 2.55
     this.root.updateMatrixWorld()
     this.uInv.value.copy(this.root.matrixWorld).invert()
