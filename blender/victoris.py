@@ -24,7 +24,7 @@ _line = [  # x, z, corner radius
     (2.112, 1.160, .02), (2.138, 1.085, .04), (2.150, 0.960, .10), (2.128, 0.690, .02), (2.152, 0.672, .02),
     (2.160, 0.500, .06), (2.110, 0.360, .06), (1.800, 0.290, .05)]
 SIDE = fillet([p[:2] for p in _line], [p[2] for p in _line])
-_side = Table2D(lambda u, v: polygon(u, v, SIDE), -2.7, 2.7, -0.2, 2.1, 0.0025)
+_side = Table2D(lambda u, v: polygon(u, v, SIDE), -2.7, 2.7, -0.2, 2.1, 0.0025, key=SIDE)
 
 _width = Curve([(0.0, 0.77), (0.28, 0.790), (0.40, 0.832), (0.58, 0.852), (0.80, 0.861), (0.96, 0.862),
                 (1.04, 0.850), (1.09, 0.828), (1.14, 0.800), (1.50, 0.655), (1.62, 0.590), (1.80, 0.52)], blur=0.018)
@@ -189,7 +189,7 @@ def clad_region(x, y, z):
 
 def cladding(x, y, z):
     arch = smoothstep(0.012, -0.030, car.arch_out(x, z))
-    grow = 0.006 + 0.015 * arch * smoothstep(1.95, 1.80, np.abs(x))
+    grow = 0.006 + 0.015 * arch * smoothstep(1.95, 1.80, np.abs(x)) + car.arch_lip(x, z)
     s = np.maximum(skin(x, y, z) - grow, -car._hollow(x, y, z, SKIN_T))
     s = np.maximum(s, -car.wells(x, y, z))
     s = rmax(s, clad_region(x, y, z) + GAP, 0.008)
@@ -497,7 +497,7 @@ SEAMS = [
 HUB_Z = WHEEL_R
 _shared = dict(vars(car))
 vars(car).update({k: v for k, v in list(globals().items()) if not k.startswith('__') and k not in ('car', 'np') and v is not _shared.get(k)})
-car.under_band, car.frame_out, car.vent = wing, nothing, nothing
+car.under_band, car.frame_out, car.vent, car.spoiler_zone = wing, nothing, nothing, nothing
 
 
 # ---------- what to mesh: see parts.py and assemble.py ----------
@@ -505,9 +505,9 @@ car.under_band, car.frame_out, car.vent = wing, nothing, nothing
 def recipes(parts, panels, look):
     """Turn the Duster's lists into this car's."""
     C = car
-    for n in ('vents', 'door_grips', 'tyre18', 'wheel_steel17', 'wheel_alloy18', 'wheel_plain18'):
+    for n in ('under_spoiler', 'rear_tread', 'bumper_ribs', 'mudflaps', 'vents', 'door_grips', 'tyre18', 'wheel_steel17', 'wheel_alloy18', 'wheel_facets18'):
         parts.pop(n)
-    for n in ('name_front', 'under_panel', 'fog_back', 'gate_recess', 'tail_white', 'door_badge'):
+    for n in ('spoiler', 'fins', 'lamp_trim', 'grip_pocket', 'name_front', 'under_panel', 'fog_back', 'gate_recess', 'tail_white', 'door_badge'):
         panels.pop(n)
     for n, (f, *rest) in list(parts.items()):
         if hasattr(C, n):
@@ -558,7 +558,7 @@ def recipes(parts, panels, look):
     sheet('tail_lamps', 0.003, tail_lamp_area, ((1.82, 0.62, 0.94), (2.18, 0.94, 1.17)), 0.0060, 0.007, 'red', 1500)
     sheet('reflectors', 0.010, reflector_area, ((1.85, 0.45, 0.55), (2.24, 0.66, 0.63)), 0.0070, 0.006, 'red', 300)
     sheet('handle_cups', 0.0012, cup_area, ((-0.02, 0.78, 0.90), (1.12, 0.94, 1.06)), 0.0070, 0, 'gloss', 500)
-    sheet('glass_side', -0.007, C.side_glass_area, ((-0.72, 0.45, 1.06), (1.76, 0.92, 1.52)), 0.012, 0, 'glass', 2000)
+    sheet('glass_side', -0.008, C.side_glass_area, ((-0.72, 0.45, 1.06), (1.76, 0.92, 1.52)), 0.012, 0, 'glass', 2000)
     sheet('frame_black', -0.003, C.frame_area, ((-0.84, 0.45, 1.02), (1.82, 0.95, 1.56)), 0.009, 0.008, 'gloss', 5000)
     sheet('glass_front', -0.004, C.front_glass_area, ((-1.14, 0, 1.10), (0.06, 0.82, 1.62)), 0.012, 0, 'glass', 1400)
     sheet('cowl', -0.006, C.cowl_area, ((-1.10, 0, 1.06), (-0.70, 0.82, 1.24)), 0.0080, 0, 'plastic', 700)

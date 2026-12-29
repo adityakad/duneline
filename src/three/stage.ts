@@ -66,21 +66,33 @@ class Studio {
     return p
   }
 
-  /** What the paint reflects: the same dusk, plus a wide soft light on the shaded side */
+  /** What the car reflects: the same dusk, with a photographer's soft boxes hung round it. Their crisp edges are what draws the shape of the body. */
   private dusk() {
     const scene = new Scene()
-    scene.add(new Mesh(new SphereGeometry(10, 48, 32), new ShaderMaterial({
+    scene.add(new Mesh(new SphereGeometry(10, 64, 48), new ShaderMaterial({
       side: BackSide, uniforms: { uSun: { value: SUN } },
       vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: /* glsl */ `varying vec3 vD; ${SKY_GLSL}
-        void main() { vec3 d = normalize(vD); vec3 c = d.y > 0.0 ? skyColor(d) * 1.35 : mix(skyColor(vec3(d.x, 0.01, d.z)) * 0.30, vec3(0.035, 0.018, 0.03), min(-d.y * 3.0, 1.0));
-        float key = smoothstep(0.35, 0.95, dot(d, normalize(vec3(-0.55, 0.50, 0.75))));
-        c += vec3(0.96, 0.76, 0.68) * key * 0.8;
-        c += vec3(1.1, 0.72, 0.66) * smoothstep(0.045, 0.0, abs(d.y - 0.30)) * smoothstep(0.1, 0.7, dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(-0.5, 0.0, 0.85)))) * 0.7;
+        // a flat panel of light: c points at its middle, t runs along it, half its size is given in h
+        float panel(vec3 d, vec3 c, vec3 t, vec2 h, float soft) {
+          c = normalize(c); t = normalize(t - c * dot(t, c)); float k = dot(d, c); if (k < 0.05) return 0.0;
+          vec2 p = abs(vec2(dot(d, t), dot(d, cross(c, t))) / k);
+          return smoothstep(h.x + soft, h.x - soft, p.x) * smoothstep(h.y + soft, h.y - soft, p.y);
+        }
+        void main() { vec3 d = normalize(vD);
+        vec3 c = d.y > 0.0 ? skyColor(d) * 1.35 + vec3(0.20, 0.09, 0.11) * exp(-d.y * 9.0) : mix(skyColor(vec3(d.x, 0.01, d.z)) * 0.16, vec3(0.020, 0.010, 0.022), min(-d.y * 4.0, 1.0));
+        vec3 x = vec3(1.0, 0.0, 0.0), z = vec3(0.0, 0.0, 1.0);
+        c += vec3(1.00, 0.82, 0.72) * 0.55 * panel(d, vec3(0.10, 1.0, 0.16), x, vec2(1.9, 0.20), 0.03);      // long strip overhead
+        c += vec3(1.00, 0.80, 0.70) * 2.1 * panel(d, vec3(-0.10, 0.50, 1.0), x, vec2(1.7, 0.17), 0.03);     // near side
+        c += vec3(1.00, 0.72, 0.66) * 0.42 * panel(d, vec3(-0.25, 0.22, 1.0), x, vec2(1.9, 0.34), 0.16);    // its spill, lower down
+        c += vec3(0.95, 0.70, 0.82) * 2.0 * panel(d, vec3(0.0, 0.50, -1.0), x, vec2(1.7, 0.15), 0.03);      // far side
+        c += vec3(0.95, 0.62, 0.70) * 0.42 * panel(d, vec3(0.0, 0.22, -1.0), x, vec2(1.9, 0.34), 0.16);
+        c += vec3(1.00, 0.80, 0.70) * 0.6 * panel(d, vec3(-1.0, 0.55, 0.10), z, vec2(1.1, 0.16), 0.03);     // ahead
+        c += vec3(1.00, 0.76, 0.72) * 0.7 * panel(d, vec3(1.0, 0.60, 0.05), z, vec2(1.0, 0.15), 0.03);      // behind
         gl_FragColor = vec4(c, 1.0); }`,
     })))
     const pm = new PMREMGenerator(this.renderer)
-    const t = pm.fromScene(scene, 0.01).texture
+    const t = pm.fromScene(scene, 0, 0.1, 100, { size: small() ? 256 : 512 }).texture
     pm.dispose()
     return t
   }
@@ -193,9 +205,9 @@ export class View {
     this.scene.add(...this.world.scene.children)
     this.scene.environment = this.studio.env
     this.scene.environmentIntensity = REFLECT
-    const sun = new DirectionalLight(0xff9a55, 1.15)
+    const sun = new DirectionalLight(0xff9a55, 0.6)
     sun.position.copy(SUN).multiplyScalar(20).setY(4.5)
-    const key = new DirectionalLight(0xf2d6c2, 2.0)
+    const key = new DirectionalLight(0xf2d6c2, 1.5)
     key.position.set(-7, 6, 9)
     this.scene.add(sun, key, new HemisphereLight(0x4a3f8a, 0x40160c, 0.55))
     if (this.mode === 'line') this.camera.fov = 26

@@ -3,6 +3,9 @@
 A shape is a function f(x, y, z) that is negative inside. Meshing places each vertex from the
 surface's own slope, so curves stay smooth and cut edges stay sharp.
 """
+import hashlib
+import os
+
 import numpy as np
 
 # ---------- 2D and 3D pieces ----------
@@ -93,11 +96,23 @@ def polygon(px, pz, poly):
 class Table2D:
     """A 2D distance field sampled once, then looked up. Keeps big shapes quick."""
 
-    def __init__(self, fn, u0, u1, v0, v1, step):
+    def __init__(self, fn, u0, u1, v0, v1, step, key=None):
+        """key: the outline fn is made from. With it, the table is kept on disk for the next run."""
         self.u0, self.v0, self.step = u0, v0, step
+        kept = None
+        if key is not None:
+            name = hashlib.sha1(np.asarray(key, float).tobytes() + repr((u0, u1, v0, v1, step)).encode()).hexdigest()
+            kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache', 'tables', name + '.npy')
+            if os.path.exists(kept):
+                self.t = np.load(kept)
+                return
         u = np.arange(u0, u1 + step, step)
         v = np.arange(v0, v1 + step, step)
         self.t = np.concatenate([fn(c[:, None], v[None, :]) for c in np.array_split(u, 24)]).astype(np.float32)
+        if kept:
+            os.makedirs(os.path.dirname(kept), exist_ok=True)
+            np.save(f'{kept}.{os.getpid()}.npy', self.t)
+            os.replace(f'{kept}.{os.getpid()}.npy', kept)
 
     def __call__(self, u, v):
         a, b = (u - self.u0) / self.step, (v - self.v0) / self.step
@@ -110,10 +125,30 @@ class Table2D:
                 + (t[i, j + 1] * (1 - fa) + t[i + 1, j + 1] * fa) * fb)
 
 
+def spline(p, step=0.012):
+    """A curve with no sudden change of bend, through every point (first column rising or falling)."""
+    p = np.asarray(p, float)
+    t = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    h, n = np.diff(t), len(t)
+    A, b = np.eye(n), np.zeros((n, p.shape[1]))
+    for i in range(1, n - 1):
+        A[i, i - 1:i + 2] = h[i - 1], 2 * (h[i - 1] + h[i]), h[i]
+        b[i] = 6 * ((p[i + 1] - p[i]) / h[i] - (p[i] - p[i - 1]) / h[i - 1])
+    # the bend at each end carries on from its neighbour
+    A[0, 1] = A[-1, -2] = -1
+    m = np.linalg.solve(A, b)
+    u = np.linspace(0, t[-1], int(t[-1] / step) + 2)
+    i = np.clip(np.searchsorted(t, u, side='right') - 1, 0, n - 2)
+    a, c, k = (t[i + 1] - u)[:, None], (u - t[i])[:, None], h[i][:, None]
+    return (m[i] * a ** 3 + m[i + 1] * c ** 3) / (6 * k) + (p[i] / k - m[i] * k / 6) * a + (p[i + 1] / k - m[i + 1] * k / 6) * c
+
+
 class Curve:
     """A smooth curve through (t, value) points, with its slope."""
 
-    def __init__(self, pts, blur=0.012, step=0.001):
+    def __init__(self, pts, blur=0.012, step=0.001, smooth=False):
+        if smooth:
+            pts = spline(pts, 0.004)
         t, v = np.array(pts, float).T
         self.t = np.arange(t[0], t[-1] + step, step)
         raw = np.interp(self.t, t, v)
@@ -261,12 +296,16 @@ def mesh(f, lo, hi, h, mirror=False, keep=None):
     return verts[used], remap[quads]
 
 
-def corner_normals(f, verts, corners, centres):
-    """Normal for each face corner, read just inside its own face so sharp edges stay sharp."""
+def corner_normals(f, verts, corners, centres, smooth=False):
+    """Normal for each face corner, read just inside its own face so sharp edges stay sharp. On a rounded part the slope right at the point is truer."""
     p = verts[corners]
     d = centres - p
     length = np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
-    return _unit(gradient(f, p + d / length * np.minimum(length * 0.4, 0.004)))
+    own = _unit(gradient(f, p + d / length * np.minimum(length * 0.4, 0.004)))
+    if not smooth:
+        return own
+    here = _unit(gradient(f, verts, 0.0009))[corners]
+    return np.where(np.sum(own * here, axis=1, keepdims=True) > 0.90, here, own)
 
 
 def clip(v, tris, area, surface, rounds=4):

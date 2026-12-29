@@ -1,4 +1,5 @@
 """Bake soft shadows into the model and write it out for the website."""
+import json
 import math
 import os
 import time
@@ -131,6 +132,8 @@ def export(obs):
             bpy.data.objects.remove(o)
     print('shadow baked', round(time.time() - t, 1), 's')
 
+    with open(os.path.join(BUILD, 'budget.json'), 'w') as f:
+        json.dump({n: A.LOOK[n][1] for n in A.SMOOTH | A.SHINY if n in A.LOOK}, f)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, A.P.CAR + '.blend'), compress=True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(BUILD, 'car.glb'), export_format='GLB', export_yup=True, export_normals=True,

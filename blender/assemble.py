@@ -48,6 +48,9 @@ MATS = {
     'drive': ((0.40, 0.42, 0.45), 0.8, 0.4, {}),
     'hybrid': ((0.10, 0.55, 0.52), 0.3, 0.4, {}),
     'gas': ((0.62, 0.42, 0.08), 0.3, 0.4, {}),
+    'accent': ((0.55, 0.56, 0.58), 0.95, 0.28, {}),
+    'seat_mid': ((0.030, 0.030, 0.034), 0.0, 0.8, {}),
+    'mask': ((0.004, 0.004, 0.005), 0.0, 0.35, {}),
     'rail': ((0.50, 0.51, 0.53), 0.9, 0.36, {}),
 }
 
@@ -62,8 +65,9 @@ LOOK = {
     'fog_lamps': ('fog', 700), 'fog_back': ('gloss', 500), 'plate_front': ('plate', 200), 'plate_rear': ('plate', 200),
     'gate_paint': ('paint', 6500), 'gate_inner': ('lining', 900), 'gate_rim': ('gloss', 1600), 'gate_band': ('gloss', 1800),
     'gate_recess': ('plastic', 500), 'door_grips': ('gloss', 500), 'gate_glass': ('glass', 700),
-    'light_bar': ('red', 600), 'name_rear': ('silver', 1800), 'spoiler': ('gloss', 11000),
-    'tail_housing': ('gloss', 3000), 'tail_lamps': ('red', 1800), 'tail_white': ('white', 900),
+    'light_bar': ('red', 600), 'name_rear': ('silver', 1800), 'spoiler': ('roof', 9000), 'fins': ('gloss', 7000), 'under_spoiler': ('gloss', 1500), 'rear_tread': ('plastic', 6000), 'bumper_ribs': ('plastic', 6000), 'mudflaps': ('plastic', 900),
+    'lamp_trim': ('accent', 1200), 'grip_pocket': ('mask', 400),
+    'tail_housing': ('gloss', 3000), 'tail_lamps': ('red', 1800), 'tail_white': ('white', 2000),
     'rear_frame': ('silver', 3600), 'reflectors': ('red', 300), 'door_badge': ('gloss', 700),
     'rails': ('plastic', 3400), 'mirror': ('paint', 1700), 'mirror_lower': ('gloss', 1100),
     'mirror_glass': ('alloy', 200), 'handles': ('paint', 1500), 'handle_cups': ('gloss', 300), 'fin': ('gloss', 600),
@@ -71,12 +75,12 @@ LOOK = {
     'seats_front': ('seat', 7500), 'seats_rear': ('seat', 4500), 'dash': ('dash', 4500), 'cabin_floor': ('lining', 900),
     'steering': ('dash', 3000), 'engine': ('drive', 7500), 'motor': ('hybrid', 2200), 'battery': ('hybrid', 2200),
     'cable': ('hybrid', 1000), 'tyre17': ('rubber', 7000), 'tyre18': ('rubber', 7000),
-    'wheel_steel17': ('steel_black', 8500), 'wheel_alloy17': ('alloy', 8000), 'wheel_alloy18': ('alloy_dark', 11000),
-    'wheel_plain18': ('alloy', 8000), 'brake': ('disc', 1400), 'caliper': ('drive', 700),
+    'wheel_steel17': ('steel_black', 12000), 'wheel_alloy17': ('alloy', 8000), 'wheel_alloy18': ('alloy_dark', 11000),
+    'wheel_facets18': ('alloy', 3600), 'brake': ('disc', 1400), 'caliper': ('drive', 700),
 }
 
-GATE = ('gate_paint', 'gate_inner', 'gate_rim', 'gate_band', 'gate_recess', 'gate_glass', 'light_bar', 'name_rear', 'spoiler', 'stop_lamp', 'rear_wiper', 'plate_rear')
-WHEEL_KIND = ('tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_plain18', 'brake', 'caliper')
+GATE = ('gate_paint', 'gate_inner', 'gate_rim', 'gate_band', 'gate_recess', 'gate_glass', 'light_bar', 'name_rear', 'spoiler', 'fins', 'under_spoiler', 'stop_lamp', 'rear_wiper', 'plate_rear')
+WHEEL_KIND = ('tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_facets18', 'brake', 'caliper')
 PIVOTS = {
     'tailgate': (1.665, 0.0, 1.572),
     'mirror_r': (-0.625, 0.862, 1.13), 'mirror_l': (-0.625, -0.862, 1.13),
@@ -84,10 +88,12 @@ PIVOTS = {
 }
 
 SHOWN, HIDDEN = ('tyre18', 'wheel_alloy18'), ('engine', 'motor', 'battery', 'cable')
+LOOK.update(P.EXTRA)
 if P.other:
-    LOOK.update(P.EXTRA)
     WHEEL_KIND, SHOWN, HIDDEN, PIVOTS = P.other.WHEELS, P.other.SHOWN, P.other.HIDDEN, P.other.PIVOTS
     GATE = getattr(P.other, 'GATE', GATE)
+GATE = (*GATE, 'gate_frit')
+WHEEL_KIND = (*WHEEL_KIND, 'wheel_nuts')
 
 
 def principled(mat):
@@ -143,7 +149,7 @@ def shade(mesh, f, offset=(0, 0, 0), flip=False):
     mesh.loops.foreach_get('vertex_index', tri)
     tri = tri.reshape(-1, 3)
     centres = np.repeat(v[tri].mean(1), 3, axis=0)
-    nor = sdf.corner_normals(f, v, tri.ravel(), centres)
+    nor = sdf.corner_normals(f, v, tri.ravel(), centres, mesh.name.split('.')[0].removesuffix('_l') in SHINY)
     a, b, c = v[tri[:, 0]], v[tri[:, 1]], v[tri[:, 2]]
     face = np.cross(b - a, c - a)
     face /= np.linalg.norm(face, axis=1, keepdims=True) + 1e-12
@@ -160,6 +166,12 @@ def shade(mesh, f, offset=(0, 0, 0), flip=False):
     mesh.normals_split_custom_set(nor.tolist())
 
 
+# Big shiny panels, read over a wider step so that nothing smaller than a fingertip shows in the reflections
+SMOOTH = {'body_paint', 'bonnet', 'roof_paint', 'gate_paint', 'glass_front', 'glass_side', 'gate_glass', 'frame_black', 'fins', 'door_front', 'door_rear', 'fuel_flap'}
+# Shiny trim, left five times too fine for the same reason
+SHINY = {'spoiler', 'under_spoiler', 'spoiler_under', 'mirror', 'mirror_lower', 'bumper_frame', 'rear_frame', 'rails', 'lamp_panel', 'handles', 'gate_rim', 'gate_band'}
+
+
 def panel(mesh, name):
     """Give a cut-out panel a folded edge, and exact normals from the skin."""
     depth = P.PANELS[name][5]
@@ -170,8 +182,8 @@ def panel(mesh, name):
     t = np.empty(len(mesh.loops), np.int32)
     mesh.loops.foreach_get('vertex_index', t)
     t = t.reshape(-1, 3)
-    n = sdf._unit(sdf.gradient(f, v, 0.002))
-    if name == 'gate_inner':
+    n = sdf._unit(sdf.gradient(f, v, 0.006 if name in SMOOTH else 0.002))
+    if name in P.shared.INNER:
         n = -n
     verts, faces, normals = v, [t], [n[t.ravel()]]
     if depth:
@@ -212,7 +224,8 @@ def make_part(name, mats, scale=1.0):
     mesh.materials.append(mats[material])
     bpy.context.view_layer.objects.active = ob
     mod = ob.modifiers.new('fewer', 'DECIMATE')
-    mod.ratio = min(1.0, keep * scale / (len(d['q']) * (d['q'].shape[1] - 2)))
+    # the big panels are thinned later, in pack-model.mjs, where their shading counts too
+    mod.ratio = 1.0 if name in SMOOTH else min(1.0, keep * (5 if name in SHINY else 1) * scale / (len(d['q']) * (d['q'].shape[1] - 2)))
     mod.use_collapse_triangulate = True
     tri = ob.modifiers.new('tri', 'TRIANGULATE')
     tri.quad_method = 'BEAUTY'
@@ -277,7 +290,7 @@ def place_wheels(obs):
     """Four copies for a render. The website places its own."""
     for ax in (C.AXLE_F, C.AXLE_R):
         for s in (1, -1):
-            for n in (*SHOWN, 'brake', 'caliper'):
+            for n in (*SHOWN, 'brake', 'caliper', 'wheel_nuts'):
                 o = bpy.data.objects.new(f'{n}_{ax}_{s}', obs[n].data)
                 bpy.context.collection.objects.link(o)
                 o.location = (ax, s * C.WHEEL_Y, C.HUB_Z)

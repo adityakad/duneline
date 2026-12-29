@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, CanvasTexture, Color, Group, Matrix4, Mesh, MeshBasicMaterial,
-  MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type IUniform,
+  MeshPhysicalMaterial, MeshStandardMaterial, Object3D, BoxGeometry, PlaneGeometry, RepeatWrapping, ShaderMaterial, SRGBColorSpace, type IUniform,
   Vector3, type Material, type Texture, type WebGLProgramParametersWithUniforms,
 } from 'three'
 import { ENGINES, type Variant } from '../data'
@@ -12,26 +12,68 @@ export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb:
 
 /** Parts redrawn as glowing contour lines in the see-through view */
 const SHELL = new Set([
-  'body_paint', 'bonnet', 'cowl', 'roof_paint', 'cladding', 'frame_black', 'glass_side', 'glass_front', 'bumper_frame', 'gate_paint', 'gate_rim',
+  'body_paint', 'door_front', 'door_rear', 'fuel_flap', 'bonnet', 'cowl', 'roof_paint', 'cladding', 'frame_black', 'glass_side', 'glass_front', 'bumper_frame', 'gate_paint', 'gate_rim',
   'gate_band', 'gate_glass', 'spoiler', 'rails', 'mirror', 'mirror_l', 'mirror_lower', 'mirror_lower_l', 'rear_frame',
   'sunroof_front', 'sunroof_rear', 'lower_grille', 'tail_housing', 'under_panel', 'upper_bar',
-  'spoiler_under', 'vents',
+  'spoiler_under', 'vents', 'fins', 'under_spoiler', 'mudflaps',
 ])
 
 const LININGS: [string, Color, Color][] = [
   ['seat', new Color(0x2b2933), new Color(0xa294a8)],
-  ['dash', new Color(0x1d1b23), new Color(0x8b7f98)],
+  ['seat_mid', new Color(0x1b1922), new Color(0x5e5368)],
+  ['dash', new Color(0x1d1b23), new Color(0x6d6279)],
 ]
-const SOLID = new Set(['seat', 'dash', 'drive', 'hybrid', 'gas', 'rubber', 'steel_black', 'alloy_dark', 'rim', 'disc'])
+const SOLID = new Set(['seat', 'seat_mid', 'accent', 'dash', 'drive', 'hybrid', 'gas', 'rubber', 'steel_black', 'alloy_dark', 'rim', 'disc'])
 
 /** Parts that change with the variant, so they need a material to themselves */
 const OWN: Record<string, string> = {
   roof_paint: 'roof', sunroof_front: 'sunglass', sunroof_rear: 'sunglass', spoiler: 'trim', mirror: 'mirrorcap', mirror_l: 'mirrorcap',
-  bumper_frame: 'frames', rear_frame: 'frames', name_front: 'letters', name_rear: 'letters', wheel_alloy17: 'rim', wheel_plain18: 'rim', wheel_cover17: 'rim', handles: 'handles',
+  bumper_frame: 'frames', rear_frame: 'frames', name_front: 'letters', name_rear: 'letters', wheel_alloy17: 'rim', wheel_cover17: 'rim', handles: 'handles',
 }
 
 /** How strongly the dusk shows in the car's surfaces */
 export const REFLECT = 1.25
+
+/** How metallic the paint is under its clear coat */
+const METAL = 0.82
+
+type Surface = 'plain' | 'paint' | 'gloss' | 'moulded' | 'leather' | 'cloth' | 'optic' | 'rubber' | 'turned'
+
+/** Fine grain that no mesh could carry: it only shows from close up, and fades out before it can shimmer */
+const GRAIN = /* glsl */ `
+float gHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float gNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(gHash(i), gHash(i + vec3(1, 0, 0)), f.x), mix(gHash(i + vec3(0, 1, 0)), gHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(gHash(i + vec3(0, 0, 1)), gHash(i + vec3(1, 0, 1)), f.x), mix(gHash(i + vec3(0, 1, 1)), gHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+vec3 gBump(vec3 n, vec3 at, float scale, float depth) {
+  vec3 p = at * scale; float w = length(fwidth(p)); float k = 1.0 - smoothstep(0.35, 1.1, w); if (k <= 0.0) return n;
+  float h = gNoise(p); vec3 g = vec3(gNoise(p + vec3(0.35, 0, 0)), gNoise(p + vec3(0, 0.35, 0)), gNoise(p + vec3(0, 0, 0.35))) - h;
+  return normalize(n - g * depth * k); }`
+const SURFACES: Record<Surface, string> = {
+  plain: '', gloss: '',
+  // metal flakes glint, and the colour deepens where the panel turns away
+  paint: `{ vec3 fp = floor(vCar * 480.0); float fk = 1.0 - smoothstep(0.4, 1.4, length(fwidth(vCar * 480.0)));
+    normal = normalize(normal + (vec3(gHash(fp), gHash(fp + 7.0), gHash(fp + 13.0)) - 0.5) * 0.16 * fk);
+    diffuseColor.rgb *= mix(0.50, 1.12, pow(abs(dot(nonPerturbedNormal, normalize(vViewPosition))), 0.7)); }`,
+  moulded: 'normal = gBump(normal, vCar, 900.0, 0.42);',
+  leather: 'normal = gBump(normal, vCar, 520.0, 0.38);',
+  cloth: `{ vec3 cp = vCar * 420.0; float ck = 1.0 - smoothstep(0.5, 1.6, length(fwidth(cp)));
+    diffuseColor.rgb *= 1.0 - 0.55 * ck * smoothstep(0.42, 0.20, length(vec2(fract(cp.z + floor(cp.x) * 0.5), fract(cp.x)) - 0.5)); }`,
+  // lamps are made of small cut lenses, bright in the middle of each
+  optic: `{ vec2 op = vec2(vCar.z - vCar.x * 0.6, vCar.y) * 95.0; vec2 oq = fract(op) - 0.5; float ok = 1.0 - smoothstep(0.3, 1.0, length(fwidth(op)));
+    normal = normalize(normal + vec3(oq.x, oq.y, 0.0) * 0.55 * ok); totalEmissiveRadiance *= mix(1.0, 1.22 - 1.7 * dot(oq, oq), ok); }`,
+  // raised lettering and fine rings on the outer wall
+  rubber: `{ float r = length(vOwn.xy), a = atan(vOwn.y, -vOwn.x);
+    vec2 uv = vec2(-a / 6.28318, (r - 0.2875) / 0.0165);
+    float wall = smoothstep(0.093, 0.099, abs(vOwn.z)) * step(vOwn.z, 0.0);
+    float ink = uv.y > 0.0 && uv.y < 1.0 ? texture2D(uWord, uv).r : 0.0;
+    float ringK = 1.0 - smoothstep(0.0008, 0.003, fwidth(r));
+    float rings = smoothstep(0.5, 0.9, sin(r * 2100.0)) * (smoothstep(0.004, 0.0, abs(r - 0.274)) + smoothstep(0.004, 0.0, abs(r - 0.316)));
+    normal = gBump(normal, vOwn, 700.0, 0.25);
+    diffuseColor.rgb += (ink * 0.055 + rings * ringK * 0.02) * wall; roughnessFactor -= ink * wall * 0.28; }`,
+  // brake discs are turned on a lathe
+  turned: 'normal = normalize(normal + normalize(vOwn) * sin(length(vOwn.xy) * 2600.0) * 0.10);',
+}
 
 const damp = (a: number, b: number, k: number, dt: number) => b + (a - b) * Math.exp(-k * dt)
 
@@ -44,6 +86,28 @@ export interface Moves {
   see: number
 }
 
+/** The lettering on the tyres: this site's name, not a tyre maker's */
+let word: CanvasTexture | undefined
+function sidewall() {
+  if (word) return word
+  const c = document.createElement('canvas')
+  c.width = 2048
+  c.height = 32
+  const g = c.getContext('2d')!
+  g.fillStyle = '#000'
+  g.fillRect(0, 0, 2048, 32)
+  g.fillStyle = '#fff'
+  g.font = '700 32px "Anybody Variable", "Instrument Sans Variable", sans-serif'
+  g.textBaseline = 'middle'
+  g.textAlign = 'center'
+  g.letterSpacing = '5px'
+  for (const x of [512, 1536]) g.fillText('DUNELINE', x, 18)
+  word = new CanvasTexture(c)
+  word.wrapS = RepeatWrapping
+  word.anisotropy = 8
+  return word
+}
+
 export class Car {
   readonly root = new Group()
   readonly body = new Group()
@@ -54,6 +118,7 @@ export class Car {
   private uScan: IUniform<number> = { value: 2.6 }
   private uInv: IUniform<Matrix4> = { value: new Matrix4() }
   private uGlow: IUniform<Color> = { value: new Color(0xffa45c) }
+  private uWord: IUniform<Texture> = { value: sidewall() }
   private uTime: IUniform<number> = { value: 0 }
   private contour: ShaderMaterial
   private contours: Mesh[] = []
@@ -99,28 +164,38 @@ export class Car {
           float l = smoothstep(0.16, 0.0, abs(fract(y) - 0.5)); vec3 c = mix(vec3(0.05, 0.035, 0.11), uGlow, l * 0.8 * smoothstep(-0.5, 0.4, -p.y));
           gl_FragColor = vec4(c * 1.4, 1.0); }`,
       })
+      // each screen sits in a thin black frame
+      const frame = new Mesh(new BoxGeometry(...(s === this.dial ? [0.240, 0.099, 0.012] as const : [0.238, 0.140, 0.012] as const)), new MeshStandardMaterial({ color: 0x08080a, roughness: 0.25 }))
+      frame.position.z = -0.0075
+      s.add(frame)
       this.body.add(s)
     }
     this.screens = { touch: this.touch, dial: this.dial }
     this.root.add(this.body)
   }
 
-  private patch(m: Material) {
+  /** Adds the sweep that dissolves the car, and the fine grain each surface has up close */
+  private patch(m: Material, surface: Surface = 'plain', sweep = true) {
     m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
       s.uniforms.uScan = this.uScan
       s.uniforms.uInv = this.uInv
       s.uniforms.uGlow = this.uGlow
+      s.uniforms.uWord = this.uWord
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform mat4 uInv; varying vec3 vCar;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvCar = (uInv * modelMatrix * vec4(transformed, 1.0)).xyz;')
+        .replace('#include <common>', '#include <common>\nuniform mat4 uInv; varying vec3 vCar, vOwn;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvCar = (uInv * modelMatrix * vec4(transformed, 1.0)).xyz; vOwn = transformed * length(modelMatrix[0].xyz);')
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uScan; uniform vec3 uGlow; varying vec3 vCar;')
-        .replace('#include <clipping_planes_fragment>', 'if (vCar.x > uScan) discard;\n#include <clipping_planes_fragment>')
+        .replace('#include <common>', `#include <common>\nuniform float uScan; uniform vec3 uGlow; uniform sampler2D uWord; varying vec3 vCar, vOwn;\n${GRAIN}`)
         // keep the sun's glint from flooding the picture, without bleaching its colour
-        .replace('#include <opaque_fragment>', 'vec3 lit = outgoingLight - totalEmissiveRadiance; outgoingLight = lit * min(1.0, 1.25 / max(max(lit.r, max(lit.g, lit.b)), 1e-4)) + totalEmissiveRadiance;\n#include <opaque_fragment>')
+        .replace('#include <opaque_fragment>', 'vec3 lit = outgoingLight - totalEmissiveRadiance; float top = max(max(lit.r, max(lit.g, lit.b)), 1e-4); outgoingLight = lit * (min(top, 1.0) + max(top - 1.0, 0.0) / (1.0 + max(top - 1.0, 0.0) * 0.8)) / top + totalEmissiveRadiance;\n#include <opaque_fragment>')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SURFACES[surface]}`)
+      if (surface === 'paint') s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoatF0 = vec3(0.055);')
+      if (!sweep) return
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <clipping_planes_fragment>', 'if (vCar.x > uScan) discard;\n#include <clipping_planes_fragment>')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * exp(-(uScan - vCar.x) * 26.0) * 3.2;')
     }
-    m.customProgramCacheKey = () => 'scan'
+    m.customProgramCacheKey = () => `${surface}${sweep}`
     return m
   }
 
@@ -151,42 +226,40 @@ export class Car {
   private material(name: string): Material {
     if (this.mats[name]) return this.mats[name]
     // what you look in at stays solid when the shell turns to lines
-    const keep = (m: Material) => (SOLID.has(name) ? m : this.patch(m))
-    const std = (color: number, metalness: number, roughness: number, more: object = {}) =>
-      keep(new MeshStandardMaterial({ color, metalness, roughness, vertexColors: true, ...more }))
-    const phys = (color: number, metalness: number, roughness: number, more: object = {}) =>
-      this.patch(new MeshPhysicalMaterial({ color, metalness, roughness, vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.05, ...more }))
-    const lamp = (color: number, k: number) => std(0x111111, 0, 0.4, { emissive: color, emissiveIntensity: k })
+    const std = (color: number, metalness: number, roughness: number, more: object = {}, surface: Surface = 'plain') =>
+      this.patch(new MeshStandardMaterial({ color, metalness, roughness, vertexColors: true, ...more }), surface, !SOLID.has(name))
+    const phys = (color: number, metalness: number, roughness: number, more: object = {}, surface: Surface = 'gloss') =>
+      this.patch(new MeshPhysicalMaterial({ color, metalness, roughness, vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.03, ...more }), surface)
+    const lamp = (color: number, k: number) => std(0x111111, 0, 0.3, { emissive: color, emissiveIntensity: k }, 'optic')
+    const coat = () => phys(PAINT.p13, METAL, 0.27, {}, 'paint')
+    const satin = () => std(0x9b9ea5, 0.85, 0.36)
     const make: Record<string, () => Material> = {
-      paint: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
-      roof: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
-      mirrorcap: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
-      trim: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
-      handles: () => phys(PAINT.p13, 0.6, 0.34, { envMapIntensity: 0.75 }),
-      rail: () => std(0xb4b6bc, 0.85, 0.34),
-      frames: () => std(0xb4b6bc, 0.85, 0.34),
-      plastic: () => std(0x1a1a1d, 0, 0.66),
-      gloss: () => phys(0x060608, 0, 0.16, { envMapIntensity: 0.5 }),
-      letters: () => std(0xe4e2e4, 0.5, 0.35, { emissive: 0xffe9d2, emissiveIntensity: 0.16 }),
-      silver: () => std(0xb4b6bc, 0.85, 0.34),
-      glass: () => phys(0x0b0c12, 0, 0.04, { transparent: true, opacity: 0.55, envMapIntensity: 0.9 }),
-      lens: () => phys(0xdfe8f5, 0, 0.03, { transparent: true, opacity: 0.09, envMapIntensity: 0.8, depthWrite: false }),
-      sunglass: () => phys(0x05060a, 0, 0.05, { envMapIntensity: 0.8 }),
+      paint: coat, roof: coat, mirrorcap: coat, trim: coat, handles: coat,
+      rail: satin, frames: satin, silver: satin,
+      plastic: () => std(0x2b2b2e, 0, 0.56, {}, 'moulded'),
+      gloss: () => phys(0x060608, 0, 0.16, { envMapIntensity: 0.8 }),
+      letters: () => std(0xe4e2e4, 0.6, 0.28, { emissive: 0xffe9d2, emissiveIntensity: 0.10 }),
+      glass: () => phys(0x07080c, 0, 0.03, { transparent: true, opacity: 0.62, envMapIntensity: 0.8 }),
+      lens: () => phys(0xdfe8f5, 0, 0.03, { transparent: true, opacity: 0.09, envMapIntensity: 0.9, depthWrite: false }),
+      sunglass: () => phys(0x05060a, 0, 0.05),
       lamp: () => lamp(0xfff0d8, 5),
-      cells: () => std(0xc9ced6, 0.8, 0.2, { emissive: 0xffe9c8, emissiveIntensity: 0.7 }),
-      fog: () => std(0xd8c7a6, 0.3, 0.25, { emissive: 0xffc877, emissiveIntensity: 2.2 }),
-      red: () => lamp(0xff1a12, 3.2),
+      cells: () => std(0xc9ced6, 0.9, 0.12, { emissive: 0xffe9c8, emissiveIntensity: 0.35 }, 'optic'),
+      fog: () => std(0xd8c7a6, 0.3, 0.2, { emissive: 0xffc877, emissiveIntensity: 1.3 }, 'optic'),
+      red: () => lamp(0xff1a12, 2.4),
       white: () => lamp(0xdfe6f2, 0.6),
       plate: () => std(0xd9d6cc, 0, 0.6),
-      rubber: () => std(0x121213, 0, 0.82),
-      steel_black: () => std(0x17171a, 0.35, 0.42),
-      rim: () => std(0xb9bcc4, 0.95, 0.26),
-      alloy: () => std(0xb9bcc4, 0.95, 0.26),
-      alloy_dark: () => std(0x4a484e, 0.95, 0.24),
-      disc: () => std(0x84868c, 0.95, 0.35),
+      rubber: () => std(0x161617, 0, 0.74, {}, 'rubber'),
+      steel_black: () => std(0x1d1d20, 0.5, 0.34),
+      rim: () => std(0xcfd2d8, 1, 0.20),
+      alloy: () => std(0xcfd2d8, 1, 0.20),
+      alloy_dark: () => std(0x5b5a60, 1, 0.24),
+      disc: () => std(0x9a9ca2, 1, 0.30, {}, 'turned'),
       lining: () => std(0x141318, 0, 0.92),
-      seat: () => std(0x3b3546, 0, 0.72, { emissive: 0x3a2452, emissiveIntensity: 0 }),
-      dash: () => std(0x1d1b23, 0, 0.6, { emissive: 0x3a2452, emissiveIntensity: 0 }),
+      seat: () => std(0x3b3546, 0, 0.62, { emissive: 0x3a2452, emissiveIntensity: 0 }, 'leather'),
+      seat_mid: () => std(0x1b1922, 0, 0.8, { emissive: 0x3a2452, emissiveIntensity: 0 }, 'cloth'),
+      accent: () => std(0xb9bbc2, 1, 0.28),
+      mask: () => std(0x050507, 0, 0.45),
+      dash: () => std(0x1d1b23, 0, 0.6, { emissive: 0x3a2452, emissiveIntensity: 0 }, 'leather'),
       drive: () => std(0x9a9ca6, 0.75, 0.38, { emissive: 0xff8b3d, emissiveIntensity: 0 }),
       hybrid: () => std(0x1c9c95, 0.3, 0.4, { emissive: 0x2ff0e0, emissiveIntensity: 0 }),
       gas: () => std(0xb9801c, 0.3, 0.4, { emissive: 0xffb03a, emissiveIntensity: 0 }),
@@ -224,7 +297,7 @@ export class Car {
 
     // Wheels: one of each kind in the file, four on the car
     const { front: ahead, rear: behind, track, hub, plates } = this.look
-    const kinds = [...this.look.wheels, 'brake', 'caliper']
+    const kinds = [...this.look.wheels, 'brake', 'caliper', 'wheel_nuts'].filter((k) => parts[k])
     for (const k of kinds) parts[k]?.removeFromParent()
     for (const x of [ahead, behind]) for (const side of [1, -1]) {
       const corner = new Group(), spin = new Group()
@@ -272,7 +345,7 @@ export class Car {
     const show = (n: string, on: boolean) => { if (this.nodes[n]) this.nodes[n].visible = on }
     const dress = this.look.dress(v)
     for (const [part, on] of Object.entries(dress.parts)) show(part, on)
-    for (const w of this.wheels) w.traverse((o) => { if (/^(tyre|wheel)/.test(o.name)) o.visible = dress.wheels.includes(o.name) })
+    for (const w of this.wheels) w.traverse((o) => { if (/^(tyre|wheel)/.test(o.name)) o.visible = dress.wheels.includes(o.name) || (o.name === 'wheel_nuts' && dress.wheels.some((n) => /alloy/.test(n))) })
 
     this.paintNow.set(PAINT[v.engine])
     this.uGlow.value.set(GLOW[v.engine])
@@ -287,19 +360,19 @@ export class Car {
     }
     const finish = (n: string, as: 'paint' | 'roof' | 'black') => {
       const black = as === 'black' || (as === 'roof' && dual)
-      set(n, black ? dark : this.paintNow, black ? 0 : 0.6)
+      set(n, black ? dark : this.paintNow, black ? 0 : METAL)
     }
     finish('roof', 'roof')
     finish('mirrorcap', dress.mirrors)
     finish('trim', dress.trim)
     finish('handles', dress.handles)
     const frames = this.material('frames') as MeshStandardMaterial, bare = dress.frames === 'black'
-    frames.color.set({ silver: 0xb4b6bc, grey: 0x5c5e64, black: 0x1a1a1d }[dress.frames])
+    frames.color.set({ silver: 0x9b9ea5, satin: 0x74757a, grey: 0x5c5e64, black: 0x1a1a1d }[dress.frames])
     frames.metalness = bare ? 0 : 0.85
-    frames.roughness = bare ? 0.66 : 0.34
+    frames.roughness = bare ? 0.58 : 0.36
     const sun = this.mats.sunglass as MeshPhysicalMaterial
     sun.color.copy(f.sunroof ? new Color(0x05060a) : dual ? dark : this.paintNow)
-    sun.metalness = f.sunroof ? 0 : 0.6
+    sun.metalness = f.sunroof ? 0 : METAL
     this.touch.visible = !!f.touchscreen
     this.third.visible = !!f.passengerScreen
     this.dial.scale.set(f.driverDisplay === '10.25-inch' ? 1 : 0.69, 1, 1)
@@ -399,7 +472,7 @@ export class Car {
       for (const k of ['wiper_a_pivot', 'wiper_b_pivot']) if (n[k]) n[k].rotateOnAxis(WINDSCREEN_NORMAL, a * 1.35)
     }
     const lamp = this.mats.lamp as MeshStandardMaterial
-    lamp.emissiveIntensity = 2.5 + this.now.lamps * 3.5
+    lamp.emissiveIntensity = 1.4 + this.now.lamps * 1.8
     const open = Math.max(0, Math.min(1, (2.2 - this.scan) / 3))
     for (const [name, dark, light] of LININGS) {
       const m = this.mats[name] as MeshStandardMaterial
