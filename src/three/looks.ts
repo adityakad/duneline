@@ -89,7 +89,7 @@ const VICTORIS: Look = {
 
 const SIERRA: Look = {
   folder: 'model/sierra/', front: -1.365, rear: 1.365, track: 0.795, hub: 0.358,
-  plates: { front: [-2.1712, 0.586], rear: [2.1572, 0.558, 0], onBumper: true },
+  plates: { front: [-2.1712, 0.586], rear: [2.1585, 0.558, 0], onBumper: true },
   wheels: ['tyre17', 'tyre18', 'tyre19', 'wheel_steel17', 'wheel_cover17', 'wheel_alloy17', 'wheel_facets17', 'wheel_alloy18', 'wheel_facets18', 'wheel_alloy19', 'wheel_facets19'],
   own: {
     wheel_alloy17: 'steel_black', wheel_alloy18: 'steel_black', wheel_alloy19: 'steel_black', wheel_facets17: 'rim', wheel_facets18: 'rim', wheel_facets19: 'rim',

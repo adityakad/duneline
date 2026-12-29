@@ -70,7 +70,7 @@ LOOK = {
     'tail_housing': ('gloss', 3000), 'tail_lamps': ('red', 1800), 'tail_white': ('white', 2000),
     'rear_frame': ('silver', 3600), 'reflectors': ('red', 300), 'door_badge': ('gloss', 700),
     'rails': ('plastic', 3400), 'mirror': ('paint', 4200), 'mirror_lower': ('gloss', 3600),
-    'mirror_glass': ('alloy', 200), 'handles': ('paint', 1500), 'handle_cups': ('gloss', 300), 'fin': ('gloss', 600),
+    'mirror_glass': ('alloy', 200), 'mirror_lamp': ('silver', 900), 'handles': ('paint', 1500), 'handle_cups': ('gloss', 300), 'fin': ('gloss', 600),
     'wiper_a': ('plastic', 700), 'wiper_b': ('plastic', 700), 'rear_wiper': ('plastic', 700),
     'seats_front': ('seat', 7500), 'seats_rear': ('seat', 4500), 'dash': ('dash', 4500), 'cabin_floor': ('lining', 900),
     'steering': ('dash', 3000), 'engine': ('drive', 7500), 'motor': ('hybrid', 2200), 'battery': ('hybrid', 2200),

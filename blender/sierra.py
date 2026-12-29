@@ -658,7 +658,6 @@ def recipes(parts, panels, look):
     part('mirror_glass', mirror_glass, ((-0.60, 0.76, 1.08), (-0.48, 1.07, 1.27)), 0.0030, False, None, 'alloy', 200)
     part('mirror_lamp', mirror_lamp, ((-0.84, 0.90, 1.17), (-0.50, 1.07, 1.21)), 0.0020, False, None, 'silver', 900)
     part('fin', fin, ((1.45, -0.04, 1.59), (1.78, 0.04, 1.72)), 0.0060, False, None, 'gloss', 600)
-    look['well_liner'] = ('lining', 1600)
     parts['well_liner'] = (car.well_liner, ((-1.84, 0.42, 0.02), (1.84, 0.94, 0.82)), 0.0120, True, None)
     parts.pop('liner', None)
     parts['engine'] = (engine, ((-1.84, -0.70, 0.30), (-1.14, 0.70, 0.96)), *parts['engine'][2:])

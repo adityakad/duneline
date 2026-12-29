@@ -344,16 +344,15 @@ def mirror(x, y, z):
     """The cap: squarer than the Duster's, and swept back towards its outer end."""
     u, v = _pod_axes(x, y)
     pod = _mirror_pod(u, v, z)
-    return rmax(rmax(pod, 1.1230 - z, 0.002), u + 0.0115, 0.002)
+    return rmax(rmax(pod, 1.1230 - z, 0.003), u + 0.0115, 0.002)
 
 
 def mirror_lower(x, y, z):
     """The black half: its face carries the indicator, and a stout foot ties it to the door."""
     u, v = _pod_axes(x, y)
     pod = _mirror_pod(u, v, z)
-    s = cut(pod + 0.0012, np.maximum(np.maximum(1.1218 - z, u + 0.0103), -(pod + 0.012)))
+    s = pod + 0.0010 + 0.0040 * smoothstep(1.1220, 1.1270, z) * smoothstep(-0.0103, -0.0130, u)
     s = cut(s, np.maximum(_pod(v, z) + 0.0110, -0.0115 - u))
-    s = cut(s, np.maximum(_mirror_slot(u, v, z), -(pod + 0.0045)))
     return rmin(s, box(x, y, z, (-0.690, 0.785, 1.086), (0.050, 0.075, 0.022), 0.018), 0.008)
 
 
@@ -365,7 +364,7 @@ def mirror_lamp(x, y, z):
     """The indicator along the front of the mirror."""
     u, v = _pod_axes(x, y)
     pod = _mirror_pod(u, v, z)
-    return np.maximum(np.maximum(_mirror_slot(u, v, z) + 0.0006, pod + 0.0014), -(pod + 0.0060))
+    return rmax(np.maximum(pod - 0.0004, -(pod + 0.0060)), _mirror_slot(u, v, z), 0.0015)
 
 
 def mirror_glass(x, y, z):
