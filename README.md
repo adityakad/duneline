@@ -10,6 +10,7 @@ This project isn't made, approved or sponsored by Renault. It uses no Renault lo
 
 ## What it does
 
+- **Help me choose.** Budget, gearbox, engine and up to three must-haves give up to three matches, each with its reason. If nothing fits, it shows the smallest changes that would. If the sources don't mention a must-have, it says to ask a dealer.
 - **Price ladder.** Every variant as a bar, cheapest first, ex-showroom or on-road. Filter by budget, engine and gearbox.
 - **The car changes with the variant.** Steel or alloy wheels, roof rails, sunroof, fog lamps and dual-tone roof follow the feature list. Tap a feature to see where it sits.
 - **See inside.** The body turns into contour lines, like the dunes, and shows the seats, dashboard and drivetrain.

@@ -123,6 +123,33 @@ select:hover { border-color: var(--soft); }
 .share label { display: grid; gap: 6px; width: 100%; font-size: 0.92rem; color: var(--soft); }
 .share input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--ink); }
 
+/* help me choose */
+.quiz { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 32px clamp(28px, 4vw, 72px); align-items: start; }
+.questions { display: grid; gap: 24px; justify-items: start; }
+.ask-budget { display: grid; gap: 10px; width: 100%; max-width: 460px; }
+.ask-budget .slider { max-width: none; }
+.ask-budget .toggle { justify-self: start; }
+.jump { display: none; }
+.matches .link { margin-left: -4px; }
+.choice legend { margin-bottom: 8px; font-size: 0.95rem; color: var(--soft); }
+.pill:disabled { opacity: 0.45; cursor: not-allowed; }
+.pill:disabled:hover { border-color: var(--line); }
+.results { display: grid; gap: 16px; min-width: 0; }
+.results h3 { font-size: clamp(1.25rem, 2vw, 1.6rem); }
+.choose-stage { height: clamp(240px, 42svh, 420px); border-radius: 18px; }
+.matches { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 24px; }
+.matches li { display: grid; gap: 6px; align-content: start; justify-items: start; padding-left: 14px; box-shadow: inset 4px 0 0 var(--engine); }
+.matches h4 { font-family: var(--display); font-stretch: 118%; font-size: 1.12rem; line-height: 1.2; color: var(--ink); }
+.what { color: var(--soft); }
+.sum { font-size: 1.25rem; font-weight: 680; }
+.sum small { font-size: 0.88rem; font-weight: 400; color: var(--soft); }
+.then { display: flex; flex-wrap: wrap; gap: 12px; align-items: start; }
+.ways { display: grid; gap: 10px; }
+.ways button { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: 12px 18px; border: 1.5px solid var(--line); border-radius: 12px; background: none; text-align: left; }
+.ways button:hover { border-color: var(--sand); background: var(--raised); }
+.ways span { color: var(--soft); }
+.note { max-width: 46em; }
+
 /* filters */
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 18px 32px; margin-bottom: 26px; }
 .slider { flex: 1 1 260px; max-width: 420px; }
@@ -217,6 +244,9 @@ details[open] summary::before { content: '−'; }
 .foot .cols p { color: var(--soft); max-width: 46em; }
 
 @media (max-width: 860px) {
+  .quiz { grid-template-columns: minmax(0, 1fr); }
+  .jump { display: inline; }
+  .choose-stage { margin-inline: calc(var(--pad) * -1); border-radius: 0; height: 32svh; min-height: 220px; }
   /* a plain column, so the car stays in view while the prices scroll under it */
   .deck { display: block; }
   .deck-stage { position: sticky; top: 0; z-index: 4; height: 36svh; min-height: 230px; margin-inline: calc(var(--pad) * -1); border-radius: 0; box-shadow: 0 14px 24px -8px var(--night); }
@@ -233,7 +263,9 @@ details[open] summary::before { content: '−'; }
   .clock { width: 100%; justify-content: space-between; }
   .slider { flex-basis: 100%; }
   .toggle { display: flex; width: 100%; }
-  .toggle label { flex: 1; }
+  .toggle label { flex: 1; padding-inline: 8px; }
+  .choice { width: 100%; }
+  .matches { grid-template-columns: minmax(0, 1fr); }
   .who span { display: block; }
   .names { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); font-size: 0.92rem; }
   .names .corner { grid-column: 1 / -1; }

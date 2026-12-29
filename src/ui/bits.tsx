@@ -1,4 +1,4 @@
-import { FEATURES, VARIANTS, rupees, shortName, type FeatureId, type PriceBasis, type Variant } from '../data'
+import { BUDGET_RANGE, FEATURES, VARIANTS, rupees, shortName, type FeatureId, type PriceBasis, type Variant } from '../data'
 import { useCount } from './hooks'
 
 export const BASIS: Record<PriceBasis, string> = { ex: 'ex-showroom', road: 'on-road' }
@@ -25,6 +25,42 @@ export function featureName(v: Variant, id: FeatureId): string {
     case 'ac': return `${x} AC`
     default: return `${x} ${FEATURES[id].label.toLowerCase()}`
   }
+}
+
+/** A row of choices where one is always on */
+export function Toggle<T extends string>({ value, onChange, name, legend, options, hideLegend }: {
+  value: T; onChange: (x: T) => void; name: string; legend: string; options: readonly (readonly [T, string])[]; hideLegend?: boolean
+}) {
+  return (
+    <fieldset className="choice">
+      <legend className={hideLegend ? 'sr' : undefined}>{legend}</legend>
+      <div className="toggle">
+        {options.map(([id, text]) => (
+          <label key={id} className={value === id ? 'on' : ''}>
+            <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} />
+            {text}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** All the way right means any budget */
+export function BudgetSlider({ id, budget, onChange, basis }: { id: string; budget: number | null; onChange: (n: number | null) => void; basis: PriceBasis }) {
+  const [min, max] = BUDGET_RANGE[basis]
+  const limit = budget === null ? max : Math.min(max, Math.max(min, budget))
+  return (
+    <div className="slider">
+      <label htmlFor={id}>Budget, {BASIS[basis]} <output htmlFor={id}>{limit >= max ? 'any' : `up to ${rupees(limit)}`}</output></label>
+      <input
+        id={id} type="range" min={min} max={max} step={10000} value={limit}
+        aria-valuetext={limit >= max ? 'Any budget' : `Up to ${rupees(limit)}`}
+        style={{ '--fill': `${((limit - min) / (max - min)) * 100}%` } as React.CSSProperties}
+        onChange={(e) => { const n = Number(e.target.value); onChange(n >= max ? null : n) }}
+      />
+    </div>
+  )
 }
 
 export function BasisToggle({ value, onChange, name }: { value: PriceBasis; onChange: (b: PriceBasis) => void; name: string }) {

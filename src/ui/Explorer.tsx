@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ENGINES, GEARBOXES, VARIANTS, byPrice, drivetrain, filterVariants, price, rupees, shortName, FEATURE_IDS, DUAL_TONE_EX, BUDGET_RANGE,
+  ENGINES, GEARBOXES, VARIANTS, byPrice, drivetrain, filterVariants, price, rupees, shortName, FEATURE_IDS, DUAL_TONE_EX,
   type EngineId, type FeatureId, type GearboxId, type PriceBasis, type Variant,
 } from '../data'
-import { BASIS, BasisToggle, Rupees, featureName } from './bits'
+import { budgetOn } from '../choose'
+import { BASIS, BasisToggle, BudgetSlider, Rupees, featureName } from './bits'
 import { useSeen } from './hooks'
 import { Share } from './Share'
 import { Stage } from './Stage'
@@ -23,13 +24,12 @@ export function Explorer({ basis, setBasis, filters, setFilters, picked, setPick
   const [dual, setDual] = useState(false)
   const [ladder, seen] = useSeen<HTMLOListElement>()
 
-  const [min, max] = BUDGET_RANGE[basis]
-  const limit = budget === null ? max : Math.min(max, Math.max(min, budget))
+  const limit = budgetOn(budget, basis)
   const shown = useMemo(() => filterVariants({
-    budget: budget === null ? Infinity : limit,
+    budget: limit ?? Infinity,
     engines: engines.length ? engines : (Object.keys(ENGINES) as EngineId[]),
     gearboxes: gearboxes.length ? gearboxes : (Object.keys(GEARBOXES) as GearboxId[]),
-  }, basis), [basis, budget, limit, engines, gearboxes])
+  }, basis), [basis, limit, engines, gearboxes])
   const ids = new Set(shown.map((v) => v.id))
   const top = Math.max(...shown.map((v) => price(v, basis)), 1)
   const filtered = budget !== null || engines.length > 0 || gearboxes.length > 0
@@ -58,15 +58,7 @@ export function Explorer({ basis, setBasis, filters, setFilters, picked, setPick
 
       <div className="filters">
         <BasisToggle value={basis} onChange={setBasis} name="basis" />
-        <div className="slider">
-          <label htmlFor="budget">Budget, {BASIS[basis]} <output htmlFor="budget">{budget === null ? 'any' : `up to ${rupees(limit)}`}</output></label>
-          <input
-            id="budget" type="range" min={min} max={max} step={10000} value={limit}
-            aria-valuetext={budget === null ? 'Any budget' : `Up to ${rupees(limit)}`}
-            style={{ '--fill': `${((limit - min) / (max - min)) * 100}%` } as React.CSSProperties}
-            onChange={(e) => { const n = Number(e.target.value); change({ budget: n >= max ? null : n }) }}
-          />
-        </div>
+        <BudgetSlider id="budget" budget={budget} onChange={(n) => change({ budget: n })} basis={basis} />
         <fieldset className="pills">
           <legend>Engine</legend>
           {(Object.keys(ENGINES) as EngineId[]).map((id) => (
@@ -127,7 +119,7 @@ export function Explorer({ basis, setBasis, filters, setFilters, picked, setPick
         </ol>
 
         <div className="detail">
-          <h3>{shortName(picked)}</h3>
+          <h3 id="picked-name" tabIndex={-1}>{shortName(picked)}</h3>
           <dl className="facts">
             <div><dt>Ex-showroom</dt><dd><Rupees value={picked.ex} /></dd></div>
             <div><dt>On-road, Bangalore</dt><dd><Rupees value={picked.road} /></dd></div>

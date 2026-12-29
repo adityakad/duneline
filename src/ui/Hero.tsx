@@ -12,8 +12,8 @@ export function Hero() {
         <h1 id="title"><span>Which</span> <span>Duster?</span></h1>
         <p>All {VARIANTS.length} variants of the new Renault Duster, priced for Bangalore from {rupees(low)} to {rupees(high)} <span className="keep">ex-showroom</span>.</p>
         <div className="actions">
-          <a className="btn" href="#prices">See all prices</a>
-          <a className="btn quiet" href="#compare">Compare variants</a>
+          <a className="btn" href="#choose">Help me choose</a>
+          <a className="btn quiet" href="#prices">See all prices</a>
         </div>
       </div>
       <p className="hero-note">Unofficial guide. Not made or approved by Renault.</p>

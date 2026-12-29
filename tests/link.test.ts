@@ -7,6 +7,7 @@ const PAGE = 'https://example.test/duneline/'
 const busy: Choices = {
   basis: 'road', budget: 1850000, engines: ['p13', 'hyb'], gearboxes: ['dct'], picked: 'adventure-p13-dct',
   compare: ['adventure-p13-manual', 'iconic-p13-dct', 'h-emotion-hyb-auto'], from: 'authentic-p10-manual', to: 'iconic-p13-manual',
+  answers: { budget: 2000000, gear: 'auto', fuel: 'petrol', wants: ['sunroof', 'cam360'] },
 }
 const search = (url: string) => new URL(url).search
 
@@ -44,8 +45,15 @@ test('other parameters are left alone', () => {
 test('a shared link holds its own section and nothing else', () => {
   assert.equal(sectionLink('compare', busy, PAGE), `${PAGE}?cars=adventure-p13-manual,iconic-p13-dct,h-emotion-hyb-auto&price=road#compare`)
   assert.equal(sectionLink('upgrade', START, PAGE), `${PAGE}?from=evolution-p13-manual&to=adventure-p13-manual#upgrade`)
-  assert.deepEqual(readChoices(search(sectionLink('prices', busy, PAGE))), { ...busy, compare: START.compare, from: START.from, to: START.to })
+  assert.deepEqual(readChoices(search(sectionLink('prices', busy, PAGE))), { ...busy, compare: START.compare, from: START.from, to: START.to, answers: START.answers })
   assert.deepEqual(readChoices(search(sectionLink('compare', busy, PAGE))).compare, busy.compare)
+})
+
+test('answers to "Help me choose" survive a link, and bad ones are ignored', () => {
+  assert.equal(sectionLink('choose', busy, PAGE), `${PAGE}?upto=2000000&drive=auto&fuel=petrol&want=sunroof,cam360&price=road#choose`)
+  assert.deepEqual(readChoices(search(sectionLink('choose', busy, PAGE))).answers, busy.answers)
+  assert.deepEqual(readChoices('?upto=x&drive=sideways&fuel=coal&want=wings,toString').answers, START.answers)
+  assert.equal(readChoices('?want=sunroof,cam360,adas,charger,tailgate').answers.wants.length, 3)
 })
 
 test('shared links spell out the cars even when they are the starting ones', () => {
