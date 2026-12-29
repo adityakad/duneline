@@ -182,6 +182,13 @@ def _unit(v):
     return v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-12)
 
 
+def _moved(p, axis, value):
+    """Points with one coordinate replaced, each along its own axis."""
+    q = p.copy()
+    q[np.arange(len(p)), axis] = value
+    return q
+
+
 def _sample(f, xs, ys, zs, block=14):
     """Sample f on a grid, but only finely where the surface could be."""
     F = np.empty((len(xs), len(ys), len(zs)), np.float32)
@@ -246,7 +253,22 @@ def mesh(f, lo, hi, h, mirror=False, keep=None):
                 crossings.append((hit, p))
     where = np.concatenate([c[0] for c in crossings])
     pts = np.concatenate([c[1] for c in crossings])
-    nor = _unit(gradient(f, pts))
+    # near a sharp edge the shape doesn't change evenly along the grid line, so close in on the true crossing
+    way = np.concatenate([np.full(len(c[0]), i // 4) for i, c in enumerate(crossings)])
+    base = origin[where][np.arange(len(where)), way]
+    a0, a1 = base.copy(), base + h
+    f0 = f(*_moved(pts, way, a0).T)
+    f1 = f(*_moved(pts, way, a1).T)
+    good, first = (f0 < 0) != (f1 < 0), pts  # a face lying right on a grid line needs no search
+    for _ in range(5):
+        t = np.clip(f0 / np.where(f0 == f1, 1, f0 - f1), 0.08, 0.92)
+        at = a0 + (a1 - a0) * t
+        fm = f(*_moved(pts, way, at).T)
+        same = (fm < 0) == (f0 < 0)
+        a0, f0 = np.where(same, at, a0), np.where(same, fm, f0)
+        a1, f1 = np.where(same, a1, at), np.where(same, f1, fm)
+    pts = np.where(good[:, None], _moved(pts, way, a0 + (a1 - a0) * np.clip(f0 / np.where(f0 == f1, 1, f0 - f1), 0, 1)), first)
+    nor = _unit(gradient(f, pts, 0.0004))
     np.add.at(mean, where, pts)
     np.add.at(hits, where, 1)
     mean /= hits[:, None]
@@ -301,7 +323,7 @@ def corner_normals(f, verts, corners, centres, smooth=False):
     p = verts[corners]
     d = centres - p
     length = np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
-    own = _unit(gradient(f, p + d / length * np.minimum(length * 0.4, 0.004)))
+    own = _unit(gradient(f, p + d / length * np.minimum(length * 0.4, 0.004), 0.0012 if smooth else 0.0005))
     if not smooth:
         return own
     here = _unit(gradient(f, verts, 0.0009))[corners]

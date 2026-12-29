@@ -84,6 +84,11 @@ def skin(x, y, z):
 
 # ---------- lining ----------
 
+def baffle_area(x, y, z):
+    """A dark sheet behind the grille, so the engine doesn't glint through the gaps."""
+    return np.maximum(np.maximum(np.abs(z - 0.65) - 0.30, np.abs(y) - 0.74), x + 1.72)
+
+
 def lining_area(x, y, z):
     """The inside of the doors, pillars and roof, cut exactly to each window."""
     d = np.maximum(0.43 - z, -0.955 - x)
@@ -410,6 +415,7 @@ def recipes(parts, panels, look):
     sheet('fuel_flap', 0, flap_area, ((fx.min() - 0.03, ys[0], fz.min() - 0.03), (fx.max() + 0.03, ys[1], fz.max() + 0.03)), 0.0070, 0.006, 'paint', 900, False)
 
     sheet('lining', -0.030, lining_area, ((-1.02, 0, 0.40), (2.12, 0.94, 1.70)), 0.0140, 0.027, 'lining', 9000)
+    sheet('baffle', -0.066, baffle_area, ((-2.20, 0, 0.32), (-1.70, 0.76, 0.98)), 0.0160, 0, 'seam', 500)
     sheet('frit', -0.0070, frit_area, ((-1.14, 0, 1.10), (0.08, 0.82, 1.62)), 0.0090, 0, 'mask', 2600)
     sheet('gate_frit', -0.0092, gate_frit_area, ((1.56, 0, 1.14), (2.20, 0.70, 1.60)), 0.0090, 0, 'mask', 1200)
     sheet('side_frit', -0.0045, side_frit_area, ((-0.80, 0.45, 1.06), (1.80, 0.95, 1.56)), 0.0080, 0.003, 'mask', 5000)
@@ -447,10 +453,14 @@ def recipes(parts, panels, look):
         parts['cladding'] = (f, area, 0.0064, m, k)
         look['cladding'] = (look.get('cladding', ('plastic',))[0], 26000)
     look['well_liner'] = ('seam', 3000)
+    for n in ('engine', 'motor', 'cable'):
+        if n in parts:  # nothing under the bonnet pokes through into a wheel well
+            f, *rest = parts[n]
+            parts[n] = ((lambda x, y, z, f=f: cut(f(x, y, z), np.maximum(C.arch_in(x, z) - 0.030, 0.430 - np.abs(y)))), *rest)
     if 'grille_teeth' in parts and 'grille_teeth' not in look:
         look['grille_teeth'] = ('plastic', 6000)
     # trim with crisp edges needs a finer grid than the body
-    for n, step, budget in (('bumper_frame', 0.0046, 1.5), ('rear_frame', 0.0046, 1.6), ('vents', 0.0030, 1.0), ('lamp_panel', 0.0044, 1.2), ('lower_grille', 0.0038, 1.1),
+    for n, step, budget in (('bumper_frame', 0.0040, 1.5), ('rear_frame', 0.0046, 1.6), ('vents', 0.0024, 2.6), ('lamp_panel', 0.0044, 1.2), ('lower_grille', 0.0038, 1.1),
                             ('spoiler', 0.0042, 1.1), ('rails', 0.0050, 1.2), ('handles', 0.0036, 1.4), ('upper_bar', 0.0038, 1.1)):
         if n in parts:
             f, area, h, *rest = parts[n]

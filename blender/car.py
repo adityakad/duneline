@@ -120,14 +120,15 @@ def flank(x, ay, z):
 
 def _bonnet_relief(x, ay):
     """Height added to the bonnet: a broad raised panel, with two tapered scoops let into it."""
-    on = smoothstep(-1.80, -1.66, x) * smoothstep(-1.00, -1.10, x)
+    on = smoothstep(-1.79, -1.70, x) * smoothstep(-1.00, -1.10, x)
     edge = 0.415 + 0.150 * (x + 1.80)
     plateau = smoothstep(edge + 0.022, edge - 0.022, ay)
     line = 0.185 + 0.085 * (x + 1.60)
-    # each scoop is steep on its outer side and climbs back slowly towards the middle
-    across = smoothstep(line + 0.014, line - 0.010, ay) * smoothstep(line - 0.105, line - 0.012, ay)
-    along = smoothstep(-1.62, -1.50, x) * smoothstep(-1.08, -1.24, x)
-    return on * plateau * 0.011 - across * along * 0.020
+    # each scoop runs out to a point at the front; it is steep on its outer side and climbs back slowly towards the middle
+    grow = np.clip((x + 1.70) / 0.45, 0, 1)
+    across = smoothstep(line + 0.012, line - 0.008, ay) * smoothstep(line - 0.028 - 0.100 * grow, line - 0.008, ay)
+    along = grow ** 0.7 * smoothstep(-1.06, -1.16, x)
+    return on * plateau * 0.011 - across * along * 0.015
 
 
 def skin(x, y, z):
@@ -379,7 +380,7 @@ def lamp_panel(x, y, z):
     ay = np.abs(y)
     sink = 0.005 + 0.024 * smoothstep(0.436, 0.424, ay)
     row = np.maximum(np.maximum(z - 0.872, 0.440 - ay), x + 1.800)
-    sink = sink + 0.016 * smoothstep(0.004, -0.004, row)
+    sink = sink + 0.016 * smoothstep(0.004, -0.010, row)
     return rmax(_layer(x, y, z, -sink, 0.062), lamp_band(x, y, z) - 0.008, 0.001)
 
 
@@ -438,10 +439,11 @@ def bumper_frame(x, y, z):
     slots = np.minimum(_slot_c(y, z), _slot_s(ay, z))
     ring = np.maximum(ring, x + 1.80)
     proud = 0.024 - 0.012 * smoothstep(0.42, 0.30, z)
-    # the face slopes back into the opening, and each slot has a raised brim
-    proud = proud - 0.012 * smoothstep(0.022, 0.004, d_in) + 0.005 * smoothstep(0.013, 0.008, slots) * (z > 0.69)
+    # the face slopes back into the opening, and each slot has bevelled sides
+    proud = proud - 0.012 * smoothstep(0.024, 0.002, d_in)
     s = rmax(_layer(x, y, z, proud, 0.040), ring + 0.001, 0.007)
-    return np.maximum(s, -np.maximum(slots, -(skin(x, y, z) + 0.012)))
+    s0 = skin(x, y, z)
+    return np.maximum(s, -np.maximum((slots - 0.8 * np.clip(s0 - proud + 0.011, 0, 0.03)) * 0.78, -(s0 + 0.012)))
 
 
 def lower_grille(x, y, z):
@@ -608,19 +610,25 @@ def _pod_split(v):
 def mirror(x, y, z):
     """The painted cap of the right door mirror. The left one is a reflection."""
     u, v = _pod_axes(x, y)
-    return rmax(rmax(_mirror_pod(u, v, z), _pod_split(v) - z, 0.002), u - 0.0215, 0.002)
+    return rmax(rmax(_mirror_pod(u, v, z), _pod_split(v) - z, 0.003), u - 0.0215, 0.002)
 
 
 def mirror_lower(x, y, z):
     """The black half: the rim round the glass, the slot for the indicator, the underside and the foot."""
     u, v = _pod_axes(x, y)
     pod = _mirror_pod(u, v, z)
-    slot = np.maximum(np.maximum(np.abs(z - 1.1505) - 0.0045, 0.034 - v), -(pod + 0.006))
-    s = cut(pod + 0.0012, np.maximum(np.maximum(_pod_split(v) - 0.0012 - z, u - 0.0227), -(pod + 0.012)))
-    s = cut(s, slot)
+    split = _pod_split(v)
+    s = pod + 0.0010 + 0.0040 * smoothstep(split - 0.001, split + 0.004, z) * smoothstep(0.0227, 0.0200, u)
     s = cut(s, np.maximum(rmax(pod + 0.0125, _pod(v, z) + 0.0150, 0.004), 0.0215 - u))
     foot = box(u + 0.066 - 0.25 * (z - 1.11), v, z, (0, -0.126, 1.110), (0.034, 0.054, 0.024), 0.012)
     return rmin(s, foot, 0.008)
+
+
+def mirror_lamp(x, y, z):
+    """The indicator, a slim strip under the cap."""
+    u, v = _pod_axes(x, y)
+    pod = _mirror_pod(u, v, z)
+    return rmax(np.maximum(pod - 0.0004, -(pod + 0.0060)), np.maximum(np.maximum(np.abs(z - 1.1475) - 0.0050, 0.036 - v), u - 0.012), 0.0015)
 
 
 def mirror_glass(x, y, z):
