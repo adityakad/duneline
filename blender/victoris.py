@@ -9,46 +9,70 @@ seats, dashboard, engine, tyres and brakes are simple stand-ins on both cars.
 import numpy as np
 
 import car
-from car import GAP, LINER_T, SKIN_T, _alloy, _barrel, _fold, _layer, _less, _ring2, sym, table
+from car import GAP, LINER_T, SKIN_T, _alloy, _barrel, _fold, _layer, _less, _ring2, sym, table, _run, _soften
 from sdf import (Curve, Table2D, box, box2, capsule, cut, fillet, polygon, rmax, rmin, rot, smoothstep)
 
 AXLE_F, AXLE_R, WHEEL_Y, WHEEL_R = -1.300, 1.300, 0.780, 0.346
 
 # ---------- the outer skin ----------
 
+_BROW, _BASE, _END = (-2.081, 0.956), (-1.029, 1.110), (1.640, 1.485)
 _line = [  # x, z, corner radius
-    (-2.000, 0.255, .04), (-2.130, 0.285, .05), (-2.168, 0.350, .04), (-2.190, 0.430, .06), (-2.196, 0.580, .03),
-    (-2.172, 0.625, .03), (-2.182, 0.800, .06), (-2.140, 0.866, .03), (-2.124, 0.945, .03), (-2.075, 0.992, .05),
-    (-1.860, 1.062, .5), (-1.460, 1.112, .8), (-1.010, 1.142, .04), (-0.400, 1.512, .30), (-0.120, 1.590, .5),
-    (0.280, 1.624, 1.0), (0.800, 1.626, 1.5), (1.300, 1.598, 1.0), (1.660, 1.545, .03), (2.050, 1.172, .03),
-    (2.112, 1.160, .02), (2.138, 1.085, .04), (2.150, 0.960, .10), (2.128, 0.690, .02), (2.152, 0.672, .02),
-    (2.160, 0.500, .06), (2.110, 0.360, .06), (1.800, 0.290, .05)]
-SIDE = fillet([p[:2] for p in _line], [p[2] for p in _line])
+    (-2.000, 0.255, .04), (-2.105, 0.275, .05), (-2.125, 0.354, .04), (-2.171, 0.485, .06), (-2.189, 0.560, .03), (-2.186, 0.606, .02),
+    (-2.158, 0.640, .03), (-2.160, 0.676, .03), (-2.186, 0.714, .03), (-2.158, 0.786, .04), (-2.166, 0.872, .03), (-2.131, 0.910, .03), (-2.081, 0.956, .05),
+    (-2.030, 0.985, 0), (-1.930, 1.012, 0), (-1.829, 1.026, 0), (-1.729, 1.041, 0), (-1.628, 1.053, 0), (-1.527, 1.063, 0), (-1.397, 1.074, 0), (-1.200, 1.088, 0),
+    (-1.029, 1.110, 0), (-0.836, 1.245, 0), (-0.681, 1.345, 0), (-0.526, 1.438, 0), (-0.425, 1.493, 0), (-0.320, 1.535, 0), (-0.200, 1.563, 0), (0.000, 1.584, 0),
+    (0.325, 1.592, 0), (0.557, 1.588, 0), (0.867, 1.575, 0), (1.145, 1.557, 0), (1.400, 1.527, 0), (1.640, 1.485, .03),
+    (2.040, 1.160, .03), (2.110, 1.146, .02), (2.132, 1.080, .04), (2.143, 0.949, .10), (2.122, 0.802, .06), (2.136, 0.708, .04), (2.128, 0.640, .02), (2.156, 0.618, .02),
+    (2.156, 0.493, .06), (2.120, 0.370, .06), (1.800, 0.290, .05)]
+# corners at the nose and tail, one even curve over the bonnet and one over the glass and roof
+_a, _b = [next(i for i, p in enumerate(_line) if p[:2] == q) for q in (_BASE, _END)]
+_c = next(i for i, p in enumerate(_line) if p[:2] == _BROW)
+_top = [p[:2] for p in _line]
+SIDE = np.concatenate([fillet([p[:2] for p in _line[_b:]] + [p[:2] for p in _line[:_c + 1]], [0] + [p[2] for p in _line[_b + 1:]] + [p[2] for p in _line[:_c]] + [0]),
+                       _run(_top[_c:_a + 1])[1:], _run(_top[_a:_b + 1])[1:-1]])
 _side = Table2D(lambda u, v: polygon(u, v, SIDE), -2.7, 2.7, -0.2, 2.1, 0.0025, key=SIDE)
+_soften(_side, 0.98, 1.03, 5)
 
-_width = Curve([(0.0, 0.77), (0.28, 0.790), (0.40, 0.832), (0.58, 0.852), (0.80, 0.861), (0.96, 0.862),
-                (1.04, 0.850), (1.09, 0.828), (1.14, 0.800), (1.50, 0.655), (1.62, 0.590), (1.80, 0.52)], blur=0.018)
+# From here on, measured from 40 points matched between a side, a front and a rear photo, good to about 5 mm.
+_width = Curve([(0.0, 0.77), (0.28, 0.800), (0.384, 0.846), (0.58, 0.850), *map(tuple, _run(
+    [(0.80, 0.849), (0.90, 0.840), (0.976, 0.823), (1.026, 0.804), (1.112, 0.766), (1.300, 0.697), (1.463, 0.638), (1.540, 0.602), (1.640, 0.545), (1.80, 0.46)], 0.05))], blur=0.014)
+
+# how far the nose and tail fall back towards the corners, seen from above
+_nose_hi = Curve([(0, 0), (0.25, 0.005), (0.449, 0.028), (0.55, 0.088), (0.637, 0.165), (0.73, 0.245), (0.79, 0.310), (0.822, 0.380), (0.86, 0.50), (1.4, 2.6)], blur=0.03, smooth=True)
+_nose_lo = Curve([(0, 0), (0.335, 0.006), (0.50, 0.040), (0.630, 0.110), (0.70, 0.135), (0.750, 0.163), (0.775, 0.225), (0.800, 0.300), (0.833, 0.400), (0.86, 0.50), (1.4, 2.4)], blur=0.02, smooth=True)
+_tail = Curve([(0, 0), (0.30, 0.018), (0.45, 0.038), (0.57, 0.064), (0.635, 0.082), (0.70, 0.128), (0.773, 0.205), (0.80, 0.280), (0.827, 0.400), (0.855, 0.500), (1.4, 2.6)], blur=0.025, smooth=True)
 
 
 def half_width(x, z):
     w = _width(z)
-    rear = smoothstep(0.62, 0.92, x + 0.45 * (z - 0.80)) * smoothstep(2.06, 1.80, x)
-    front = smoothstep(-0.72, -0.96, x - 0.25 * (z - 0.80))
-    band = smoothstep(1.110, 1.020, z) * smoothstep(0.36, 0.60, z)
-    w = w + (0.026 * rear + 0.020 * front) * band
+    rear = smoothstep(0.62, 1.10, x + 0.45 * (z - 0.80))
+    front = smoothstep(-0.72, -1.02, x - 0.25 * (z - 0.80))
+    band = smoothstep(1.090, 0.960, z) * smoothstep(0.36, 0.60, z)
+    w = w + (0.024 * rear + 0.022 * front) * band
     # the doors turn in along a crease, then out again above the sill
     door = smoothstep(-0.84, -0.66, x) * smoothstep(0.86, 0.62, x)
-    w = w - door * 0.020 * smoothstep(0.76, 0.655, z) * smoothstep(0.40, 0.50, z)
-    up = smoothstep(1.05, 1.25, z)
-    return w - up * (0.030 * (np.abs(x - 0.10) / 1.1) ** 2.2 * (x < 0.10) + 0.055 * smoothstep(0.30, 1.90, x))
+    w = w - door * 0.016 * smoothstep(0.76, 0.655, z) * smoothstep(0.40, 0.50, z)
+    w = w - 0.055 * smoothstep(-1.20, -1.60, x) * smoothstep(0.86, 0.97, z)
+    up = smoothstep(1.03, 1.25, z)
+    return w - up * (0.030 * (np.maximum(0.10 - x, 0) / 1.1) ** 2.2 + 0.078 * (np.maximum(x - 0.5, 0) / 1.2) ** 1.6)
+
+
+def _plan(x, ay, z):
+    """That fall-back at a point, and how steeply it grows sideways."""
+    n = smoothstep(-1.42, -1.72, x)
+    hi = smoothstep(0.745, 0.810, z)
+    t = smoothstep(1.35, 1.75, x)
+    k = 1 + 0.35 * smoothstep(1.12, 1.20, z)
+    s = (0.050 + 0.200 * smoothstep(1.03, 1.12, z)) * smoothstep(0.30, -0.35, x) * (1 - n)
+    back = -n * (hi * _nose_hi(ay) + (1 - hi) * _nose_lo(ay)) + t * k * _tail(ay) - s * (ay / 0.9) ** 2.4
+    grow = n * (hi * _nose_hi.slope(ay) + (1 - hi) * _nose_lo.slope(ay)) + t * k * _tail.slope(ay) + s * 2.67 * (ay / 0.9) ** 1.4
+    return back, grow
 
 
 def flank(x, ay, z):
-    side = (ay - half_width(x, z)) / np.sqrt(1 + _width.slope(z) ** 2)
-    low = smoothstep(1.16, 1.02, z)
-    nose = -(x + 1.895) * 0.660 + (ay - 0.862) * 0.751 - (1 - low) * 0.3
-    tail = (x - 1.905) * 0.560 + (ay - 0.862) * 0.828 - smoothstep(1.17, 1.30, z) * 0.3
-    return rmax(rmax(side, nose, 0.060), tail, 0.040)
+    """The sides alone."""
+    return (ay - half_width(x, z)) / np.sqrt(1 + _width.slope(z) ** 2)
 
 
 def _bonnet_relief(x, ay):
@@ -59,8 +83,8 @@ def _bonnet_relief(x, ay):
 
 def _plate_dish(x, ay, z):
     """The dished panel round the rear number plate."""
-    side = smoothstep(0.012, -0.022, ay - (0.330 + 0.55 * (0.985 - z)))
-    return 0.034 * side * smoothstep(0.992, 0.960, z) * smoothstep(0.745, 0.800, z) * (x > 1.8)
+    side = smoothstep(0.012, -0.022, ay - (0.374 + 0.78 * (0.940 - z)))
+    return (0.018 + 0.036 * smoothstep(0.800, 0.915, z)) * side * smoothstep(0.952, 0.922, z) * smoothstep(0.715, 0.790, z) * (x > 1.8)
 
 
 def _nose_step(x, ay, z):
@@ -71,14 +95,15 @@ def _nose_step(x, ay, z):
 def skin(x, y, z):
     ay = np.abs(y)
     t = ay / 0.9
-    front, back = smoothstep(0.30, -0.45, x), smoothstep(0.95, 1.65, x)
     high = smoothstep(1.05, 1.22, z)
-    xe = x - (0.055 + 0.065 * high) * t ** 2.4 * front + (0.045 + 0.050 * high) * t ** 2.4 * back
-    xe = xe + _plate_dish(x, ay, z) - _nose_step(x, ay, z)
+    back, grow = _plan(x, ay, z)
+    xe = x + back + _plate_dish(x, ay, z) - _nose_step(x, ay, z)
     ze = z + smoothstep(0.86, 1.0, z) * 0.036 * t ** 2.2
     ze = ze - _bonnet_relief(x, ay)
-    r = 0.028 + 0.012 * high
-    return rmax(_side(xe, ze), flank(x, ay, z), r)
+    e = 0.004
+    lean = grow * (_side(xe + e, ze) - _side(xe - e, ze)) / (2 * e)
+    s = _side(xe, ze) / np.sqrt(1 + lean ** 2)
+    return rmax(s, flank(x, ay, z), 0.026 + 0.012 * high)
 
 
 # ---------- regions, seen straight on ----------
@@ -91,10 +116,9 @@ _win_f = table([(0.162, 1.472), (-0.040, 1.446), (-0.250, 1.366), (-0.455, 1.250
 _win_r = table([(0.322, 1.474), (0.930, 1.468), (1.002, 1.310), (0.994, 1.122), (0.300, 1.108)], [0.02, 0.05, 0.12, 0.05, 0.02])
 _win_q = table([(1.040, 1.462), (1.345, 1.448), (1.540, 1.318), (1.702, 1.138), (1.172, 1.126), (1.096, 1.330)],
                [0.02, 0.06, 0.2, 0.015, 0.02, 0.4])
-_screen = table(sym([(0.590, 1.532), (0.730, 1.166)]), 0.05)
-_rear_glass = table(sym([(0.490, 1.500), (0.592, 1.205)]), 0.045)
-_gate = table(sym([(0.545, 1.90), (0.545, 1.520), (0.640, 1.205), (0.655, 1.140), (0.648, 0.700)]),
-              [0, 0.05, 0.04, 0.03, 0.03, 0.03, 0.03, 0.04, 0.05, 0])
+_screen = table(sym([(0.566, 1.4965), (0.680, 1.135)]), 0.030)
+_rear_glass = table(sym([(0.470, 1.455), (0.532, 1.388), (0.557, 1.335), (0.575, 1.283), (0.607, 1.212), (0.638, 1.160)]), [0.04, 0.06, 0.1, 0.1, 0.1, 0.02] + [0.02, 0.1, 0.1, 0.1, 0.06, 0.04])
+_gate = table(sym([(0.545, 1.90), (0.575, 1.490), (0.591, 1.420), (0.611, 1.336), (0.622, 1.263), (0.636, 1.192), (0.650, 1.142), (0.628, 1.090), (0.620, 0.650)]), 0.012)
 _roof_zone = table([(-1.10, 1.128), (-0.80, 1.080), (0.20, 1.080), (1.20, 1.098), (1.80, 1.122), (1.93, 1.158),
                     (2.30, 1.160), (2.30, 1.95), (-1.10, 1.95)], 0)
 _arch = {}
@@ -106,32 +130,31 @@ for _name, _ax, _s in (('f', AXLE_F, -1), ('r', AXLE_R, 1)):
     _arch[_name] = (table([(_ax + _s * a, b) for a, b in _outer][::_s], 0.05),
                     table([(_ax + _s * a, b) for a, b in _inner][::_s], 0.07))
 # front, seen head on: the black bar with a leg down each corner, the bumper's edge, the lower mesh and the skid plate
-_wing = table(sym([(0.400, 0.752), (0.500, 0.782), (0.745, 0.782), (0.782, 0.735), (0.808, 0.440), (0.768, 0.440),
-                   (0.716, 0.620), (0.640, 0.668), (0.400, 0.664)]), 0.018)
-_leg = table([(0.722, 0.672), (0.776, 0.690), (0.796, 0.455), (0.772, 0.455)], 0.006, 0.002)
-_bumper_f = table([(-0.480, 0.592), (0.480, 0.592), (0.650, 0.446), (1.20, 0.424), (1.20, 0.0), (-1.20, 0.0), (-1.20, 0.424), (-0.650, 0.446)],
-                  [0.05, 0.05, 0.05, 0, 0, 0, 0, 0.05])
-_mesh = table(sym([(0.385, 0.505), (0.560, 0.372)]), 0.012)
-_skid_f = table(sym([(0.545, 0.350), (0.735, 0.268), (0.700, 0.200)]), 0.015)
-_skid_r = table(sym([(0.560, 0.520), (0.610, 0.510), (0.680, 0.392), (0.640, 0.340)]), 0.015)
+_wing = table(sym([(0.400, 0.703), (0.505, 0.704), (0.561, 0.737), (0.717, 0.734), (0.750, 0.711), (0.761, 0.628), (0.773, 0.432), (0.756, 0.436),
+                   (0.744, 0.572), (0.717, 0.617), (0.650, 0.633), (0.561, 0.637), (0.400, 0.641)]), 0.010, 0.002)
+_leg = table([(0.733, 0.612), (0.758, 0.620), (0.769, 0.446), (0.757, 0.446)], 0.004, 0.002)
+_bumper_f = table([(-0.467, 0.580), (0.467, 0.580), (0.528, 0.541), (0.606, 0.467), (0.661, 0.433), (0.710, 0.424), (1.20, 0.418), (1.20, 0.0), (-1.20, 0.0),
+                   (-1.20, 0.418), (-0.710, 0.424), (-0.661, 0.433), (-0.606, 0.467), (-0.528, 0.541)],
+                  [0.03, 0.03, 0.10, 0.10, 0.06, 0.10, 0, 0, 0, 0, 0.10, 0.06, 0.10, 0.10])
+_mesh = table(sym([(0.405, 0.487), (0.508, 0.359)]), 0.010)
+_skid_f = table(sym([(0.580, 0.338), (0.692, 0.298), (0.707, 0.264), (0.690, 0.18)]), 0.010)
+_skid_r = table(sym([(0.550, 0.551), (0.600, 0.531), (0.640, 0.478), (0.686, 0.400), (0.670, 0.34)]), 0.018)
 _lamp_side = table([(1.900, 1.158), (2.35, 1.158), (2.35, 1.070), (2.078, 1.070), (1.965, 0.960), (1.715, 0.945)],
                    [0.02, 0, 0, 0.01, 0.02, 0.006])
 _lamp_red = table([(1.985, 1.142), (2.35, 1.142), (2.35, 1.109), (2.022, 1.105), (1.955, 0.988), (1.905, 0.984)],
                   [0.05, 0, 0, 0.03, 0.006, 0.006])
-_fin_line = fillet([(1.560, 1.575), (1.782, 1.530), (1.776, 1.498), (1.752, 1.462), (1.900, 1.325), (2.080, 1.168), (2.060, 1.150),
-                    (1.985, 1.166), (1.790, 1.340), (1.640, 1.480)], [0.01, 0.01, 0.03, 0.04, 0.3, 0.01, 0.01, 0.02, 0.2, 0.06], 24)
-_spoiler = table([(1.480, 1.606), (1.620, 1.584), (1.796, 1.534), (1.790, 1.508), (1.690, 1.498), (1.480, 1.540)],
-                 [0.01, 0.05, 0.008, 0.008, 0.03, 0.01], 0.003)
-_rail = table([(-0.385, 1.480), (-0.300, 1.562), (-0.080, 1.624), (0.350, 1.650), (0.850, 1.648), (1.200, 1.622), (1.430, 1.570), (1.470, 1.480)],
-              [0, 0.10, 0.5, 1.0, 1.0, 0.5, 0.08, 0], 0.003)
+_spoiler = table([(1.420, 1.5225), (1.500, 1.5115), (1.590, 1.5025), (1.767, 1.485), (1.760, 1.462), (1.620, 1.420), (1.420, 1.400)],
+                 [0.01, 0.4, 0.4, 0.006, 0.006, 0.05, 0.01], 0.003)
+_rail = table([(-0.425, 1.430), *map(tuple, _run([(-0.415, 1.452), (-0.330, 1.518), (-0.139, 1.578), (0.000, 1.592), (0.322, 1.601), (0.552, 1.597), (0.859, 1.584),
+                                                 (1.136, 1.572), (1.390, 1.535), (1.462, 1.465)], 0.05)), (1.470, 1.430)], 0, 0.003)
 
 
 def windscreen(x, y, z):
-    return np.maximum(_screen(y, z), np.maximum(x - 0.02, -1.000 - x))
+    return np.maximum(_screen(y, z + 0.036 * (np.abs(y) / 0.9) ** 2.2), np.maximum(x - 0.10, -1.150 - x))
 
 
 def gate(x, y, z):
-    return np.maximum(_gate(y, z), 1.625 - x)
+    return np.maximum(_gate(y, z), 1.530 - x)
 
 
 def rear_glass(x, y, z):
@@ -145,22 +168,22 @@ def sunroof(x, y, z, x0=-0.06, x1=0.90, hw=0.420):
 def lamp_band(x, y, z):
     """Headlamps joined by a slim grille. Each lamp is deepest near the corner, then sweeps up to a point."""
     ay = np.abs(y)
-    top = 0.946 + 0.024 * smoothstep(-2.02, -1.66, x) - 0.012 * smoothstep(0.55, 0.85, ay)
-    low = 0.808 + 0.060 * (1 - np.clip((ay - 0.430) / 0.170, 0, 1))
-    low = np.maximum(low, 0.806 + np.maximum(0, x + 1.895) * 0.60)
+    top = np.interp(ay, [0, 0.46, 0.80, 0.90], [0.919, 0.914, 0.953, 0.957]) + 0.008 * smoothstep(-1.82, -1.62, x)
+    low = np.interp(ay, [0, 0.483, 0.630, 0.90], [0.856, 0.859, 0.811, 0.811])
+    low = np.maximum(low, 0.816 + np.maximum(0, x + 1.825) * 0.670)
     return np.maximum(np.maximum(z - top, (low - z) * 0.88), x + 1.55)
 
 
 def bonnet(x, y, z):
     ay = np.abs(y)
-    reach = np.interp(x, [-2.10, -1.98, -1.80, -1.40, -0.96], [0.640, 0.725, 0.790, 0.800, 0.792])
+    reach = np.interp(x, [-2.10, -1.98, -1.80, -1.60, -1.41, -1.26, -1.14, -1.09, -1.015, -0.96], [0.640, 0.725, 0.785, 0.793, 0.800, 0.816, 0.812, 0.775, 0.684, 0.60])
     return np.maximum(np.maximum(ay - reach, x + 0.80), 0.90 - z)
 
 
 def cowl(x, y, z):
     ay = np.abs(y)
-    at = x - 0.090 * (ay / 0.9) ** 2.4
-    return np.maximum(np.maximum(-1.050 - at, at + 0.90), np.maximum(ay - 0.755, 1.05 - z))
+    at = x - 0.250 * (ay / 0.9) ** 2.4
+    return np.maximum(np.maximum(-1.052 - at, at + 0.93), np.maximum(ay - 0.690, 1.05 - z))
 
 
 def wing(x, y, z):
@@ -177,13 +200,13 @@ def tail_lamp_zone(x, y, z):
 
 def tail_panel(x, y, z):
     """The dark strip the light bar sits on."""
-    return np.maximum(np.maximum(np.abs(z - 1.1240) - 0.0320, np.abs(y) - 0.656), 1.85 - x)
+    return np.maximum(np.maximum(np.abs(z + 0.036 * (np.abs(y) / 0.9) ** 2.2 - 1.1290) - 0.0270, np.abs(y) - 0.630), 1.85 - x)
 
 
 def clad_region(x, y, z):
     sill = np.maximum(z - 0.388, np.abs(x) - 1.35)
     nose = np.maximum(_bumper_f(y, z), x + 1.62)
-    tail = np.maximum(z - (0.668 - 0.36 * np.maximum(0, 2.080 - x)), 1.62 - x)
+    tail = np.maximum(z - np.interp(x, [1.62, 1.68, 1.765, 1.90, 1.99, 2.07, 2.11], [0.500, 0.506, 0.518, 0.532, 0.558, 0.612, 0.632]), 1.62 - x)
     return np.minimum(np.minimum(sill, car.arch_out(x, z)), np.minimum(nose, tail))
 
 
@@ -205,12 +228,12 @@ def _along(x, ay):
 
 
 def _cell(x, ay, z, grow=0.0):
-    return box2(_along(x, ay), z, (0.690, 0.856), (0.030 + grow, 0.023 + grow), 0.012)
+    return box2(_along(x, ay), z, (0.745, 0.862), (0.022 + grow, 0.022 + grow), 0.012)
 
 
 def lamp_panel(x, y, z):
     ay = np.abs(y)
-    sink = 0.005 + 0.022 * smoothstep(0.446, 0.430, ay)
+    sink = 0.005 + 0.022 * smoothstep(0.462, 0.446, ay)
     sink = sink + 0.020 * smoothstep(0.004, -0.004, _cell(x, ay, z, 0.008)) * (ay > 0.5)
     return rmax(_layer(x, y, z, -sink, 0.062), lamp_band(x, y, z) - 0.008, 0.001)
 
@@ -219,7 +242,7 @@ def grille_teeth(x, y, z):
     """Small upright blocks under the bright bar."""
     ay = np.abs(y)
     u = np.abs(np.mod(y + 0.026, 0.052) - 0.026)
-    d = np.maximum(np.maximum(u - 0.0215, np.abs(z - 0.882) - 0.0095), ay - 0.425)
+    d = np.maximum(np.maximum(u - 0.0215, np.abs(z - 0.870) - 0.0085), ay - 0.440)
     return rmax(_layer(x, y, z, -0.014, 0.034), np.maximum(d, x + 1.90), 0.002)
 
 
@@ -236,7 +259,7 @@ def lower_grille(x, y, z):
     ay = np.abs(y)
     back = np.maximum(_layer(x, y, z, -0.030, 0.066), np.maximum(_mesh(y, z) - 0.006, x + 1.80))
     ribs = np.abs(np.mod(ay + 0.045, 0.090) - 0.045) - 0.0060
-    blades = np.minimum(np.abs(z - 0.415), np.abs(z - 0.458)) - 0.0055
+    blades = np.minimum(np.abs(z - 0.394), np.abs(z - 0.421)) - 0.0050
     face = np.maximum(np.minimum(ribs, blades), np.maximum(_mesh(y, z) + 0.001, x + 1.80))
     return np.minimum(back, np.maximum(_layer(x, y, z, -0.008, 0.034), face))
 
@@ -244,74 +267,114 @@ def lower_grille(x, y, z):
 def upper_bar(x, y, z):
     """The black bar across the nose: two slatted openings, and a slatted leg down each corner."""
     ay = np.abs(y)
-    hole = box2(ay, z, (0.215, 0.708), (0.130, 0.030), 0.005)
-    ribs = np.abs(np.mod(ay - 0.085, 0.0435) - 0.02175) - 0.0180
+    hole = box2(ay, z, (0.233, 0.670), (0.128, 0.0265), 0.005)
+    ribs = np.abs(np.mod(ay - 0.105, 0.0853) - 0.04265) - 0.0375
     slats = np.maximum(hole, ribs)
     leg = _leg(ay, z)
-    steps = np.abs(np.mod(z - 0.455, 0.034) - 0.017) - 0.0125
+    steps = np.abs(np.mod(z - 0.446, 0.029) - 0.0145) - 0.0105
     holes = np.minimum(slats, np.maximum(leg, steps))
-    fog = np.hypot((ay - 0.742) * 1.0, z - 0.730) - 0.030
+    fog = np.hypot(ay - 0.722, z - 0.676) - 0.026
     s = np.maximum(_layer(x, y, z, -0.012, 0.055), wing(x, y, z) - 0.004)
     s = cut(s, np.maximum(holes, -(skin(x, y, z) + 0.042)))
     return cut(s, np.maximum(fog, -(skin(x, y, z) + 0.036)))
 
 
 def fog_ring(x, y, z):
-    return np.maximum(np.hypot(np.abs(y) - 0.742, z - 0.730) - 0.0235, x + 1.6)
+    return np.maximum(np.hypot(np.abs(y) - 0.722, z - 0.676) - 0.0205, x + 1.6)
 
 
 def plate_front(x, y, z):
-    return rmax(box(x, y, z, (-2.212, 0, 0.532), (0.004, 0.250, 0.056), 0.003), np.abs(y) - 0.25, 0.002)
+    return rmax(box(x, y, z, (-2.200, 0, 0.487), (0.004, 0.250, 0.056), 0.003), np.abs(y) - 0.25, 0.002)
 
 
 def plate_rear(x, y, z):
-    u, v = rot(x - 2.124, z - 0.880, -4)
+    u, v = rot(x - 2.106, z - 0.860, 15)
     return box(u, y, v, (0, 0, 0), (0.004, 0.250, 0.056), 0.003)
 
 
 # ---------- tail, sides and roof ----------
 
 def spoiler(x, y, z):
+    """A roof extension. Its outer ends slope down to thin points where the glass strips begin."""
     ay = np.abs(y)
     t = ay / 0.9
-    out = flank(x, ay, z) - 0.005
-    top = rmax(_spoiler(x + 0.080 * t ** 2.4, z + 0.036 * t ** 2.2), out, 0.010)
-    ends = rmax(polygon(x + 0.040 * t ** 2.4, z, _fin_line), rmax(out, 0.612 - ay + 0.12 * (1.40 - z), 0.010), 0.010)
-    return rmin(top, ends, 0.014)
+    back = x - 1.529
+    edge = 1.420 + 0.285 * back
+    side = (ay - 0.589 + 0.513 * back + 0.84 * (z - edge)) / 1.40
+    front = 1.492 - x
+    low = np.maximum(edge - 0.006 - 0.030 * smoothstep(0.50, 0.36, ay) - z, front)
+    wedge = rmax(rmax(_spoiler(x + 0.080 * t ** 2.4, z + 0.036 * t ** 2.2), side, 0.004), low, 0.004)
+    return np.minimum(wedge, np.maximum(np.maximum(skin(x, y, z) - 0.0026, edge - z), np.maximum(front, 0.40 - ay)))
+
+
+def gate_trim_area(x, y, z):
+    """The thin bright line down each side of the rear glass."""
+    return np.maximum(np.maximum(np.abs(_gate(y, z) + 0.0050) - 0.0030, np.abs(z - 1.280) - 0.130), 1.5 - x)
 
 
 def stop_lamp(x, y, z):
     t = np.abs(y) / 0.9
-    return box(x + 0.080 * t ** 2.4, y, z + 0.036 * t ** 2.2, (1.794, 0, 1.521), (0.0035, 0.130, 0.0050), 0.002)
+    return box(x + 0.080 * t ** 2.4, y, z + 0.036 * t ** 2.2, (1.764, 0, 1.471), (0.0035, 0.130, 0.0050), 0.002)
 
 
 def rails(x, y, z):
-    yc = 0.588 - 0.062 * smoothstep(-0.3, 1.45, x)
+    yc = 0.576 - 0.090 * np.clip((x + 0.40) / 1.85, 0, 1)
     return rmax(_rail(x, z), np.abs(np.abs(y) - yc) - 0.0155, 0.008)
 
 
-_moved = {n: getattr(car, n) for n in ('mirror', 'mirror_lower', 'mirror_glass', 'fin', 'wiper', 'engine', 'motor', 'liner')}
+_moved = {n: getattr(car, n) for n in ('fin', 'wiper', 'engine', 'motor')}
+
+
+# The mirror, triangulated from three photos. v runs outwards along the glass, u backwards out of it.
+_pod = table([(-0.090, 1.092), (-0.094, 1.165), (-0.082, 1.206), (-0.052, 1.221), (0.020, 1.221), (0.066, 1.211), (0.090, 1.180), (0.095, 1.140), (0.083, 1.100), (0.050, 1.081), (-0.060, 1.080)],
+             [0.015, 0.05, 0.03, 0.04, 0.1, 0.04, 0.04, 0.05, 0.02, 0.05, 0.015], 0.002)
+_pod_deep = Curve([(-0.20, 0.205), (-0.10, 0.195), (-0.05, 0.172), (0.013, 0.135), (0.06, 0.097), (0.10, 0.068), (0.20, 0.060)], blur=0.02)
+
+
+def _pod_axes(x, y):
+    return rot(x + 0.562, y - 0.893, -9)
+
+
+def _mirror_pod(u, v, z):
+    e = np.minimum(-_pod(v, z), 0.066)
+    return rmax((np.hypot(np.maximum(-u, 0) / _pod_deep(v), 1 - e / 0.066) - 1) * 0.062, u, 0.005)
 
 
 def mirror(x, y, z):
-    """A squarer pod than the Duster's, cut flat behind."""
-    u, v = rot(x + 0.630, y - 0.950, -10)
-    c = 0.074 - 0.012 * smoothstep(-0.02, 0.11, v)
-    w = z - 1.164
-    r = (np.abs((u - 0.010) / 0.074) ** 3.6 + np.abs(v / 0.112) ** 3.6 + np.abs(w / c) ** 3.6) ** (1 / 3.6)
-    return rmax((r - 1) * 0.066, u - 0.050, 0.008)
+    """The cap: squarer than the Duster's, and swept back towards its outer end."""
+    u, v = _pod_axes(x, y)
+    pod = _mirror_pod(u, v, z)
+    return rmax(rmax(pod, 1.1230 - z, 0.002), u + 0.0115, 0.002)
 
 
 def mirror_lower(x, y, z):
-    return _moved['mirror_lower'](x + 0.030, y + 0.010, z + 0.022)
+    """The black half: its face carries the indicator, and a stout foot ties it to the door."""
+    u, v = _pod_axes(x, y)
+    pod = _mirror_pod(u, v, z)
+    s = cut(pod + 0.0012, np.maximum(np.maximum(1.1218 - z, u + 0.0103), -(pod + 0.012)))
+    s = cut(s, np.maximum(_pod(v, z) + 0.0110, -0.0115 - u))
+    s = cut(s, np.maximum(_mirror_slot(u, v, z), -(pod + 0.0045)))
+    return rmin(s, box(x, y, z, (-0.690, 0.785, 1.086), (0.050, 0.075, 0.022), 0.018), 0.008)
+
+
+def _mirror_slot(u, v, z):
+    return np.maximum(np.maximum(np.abs(z - 1.1130 - 0.05 * (v - 0.05)) - 0.0050, 0.010 - v), u + 0.020)
+
+
+def mirror_lamp(x, y, z):
+    """The indicator along the front of the mirror."""
+    u, v = _pod_axes(x, y)
+    pod = _mirror_pod(u, v, z)
+    return np.maximum(np.maximum(_mirror_slot(u, v, z) + 0.0006, pod + 0.0014), -(pod + 0.0060))
 
 
 def mirror_glass(x, y, z):
-    return _moved['mirror_glass'](x + 0.030, y + 0.010, z + 0.022)
+    u, v = _pod_axes(x, y)
+    return rmax(_pod(v, z) + 0.0100, np.abs(u + 0.0105) - 0.0030, 0.001)
 
 
 def fin(x, y, z):
-    return _moved['fin'](x + 0.190, y, z + 0.004)
+    return _moved['fin'](x + 0.240, y, z + 0.044)
 
 
 def wiper(x, y, z, y0):
@@ -326,28 +389,23 @@ def motor(x, y, z):
     return _moved['motor'](x - 0.02, y, z)
 
 
-HANDLES = ((0.064, 0.968), (1.012, 1.004))
+HANDLES = ((0.068, 0.972), (1.008, 1.020))
 
 
 def handles(x, y, z):
     ay, d = np.abs(y), 1e9
     for cx, cz in HANDLES:
         w = half_width(np.asarray(cx), np.asarray(cz))
-        bar = box(x, ay, z, (cx, w + 0.020, cz), (0.106, 0.0085, 0.0125), 0.008)
+        bar = box(x, ay, z, (cx, w + 0.020, cz), (0.116, 0.0085, 0.0130), 0.008)
         feet = np.minimum(box(x, ay, z, (cx - 0.092, w + 0.006, cz), (0.014, 0.018, 0.010), 0.006),
                           box(x, ay, z, (cx + 0.092, w + 0.006, cz), (0.014, 0.018, 0.010), 0.006))
         d = np.minimum(d, rmin(bar, feet, 0.006))
     return d
 
 
-def liner(x, y, z):
-    # keep the lining's edge out of sight behind the windscreen
-    return cut(_moved['liner'](x, y, z), windscreen(x, y, z) - 0.030)
-
-
 def rear_wiper(x, y, z):
-    return np.minimum(capsule(x, y, z, (2.026, 0.0, 1.222), (1.985, 0.33, 1.246), 0.008),
-                      box(x, y, z, (2.030, 0, 1.216), (0.018, 0.034, 0.016), 0.010))
+    return np.minimum(capsule(x, y, z, (1.990, 0.0, 1.212), (1.960, -0.33, 1.222), 0.008),
+                      box(x, y, z, (1.992, 0, 1.206), (0.018, 0.034, 0.016), 0.010))
 
 
 # ---------- under the floor, simplified. Positions are schematic. ----------
@@ -419,7 +477,7 @@ def light_bar_area(x, y, z):
     """The light that joins the two tail lamps, in short blocks."""
     ay = np.abs(y)
     gaps = np.abs(np.mod(ay, 0.0560) - 0.0280) - 0.0255
-    return np.maximum(np.maximum(np.abs(z - 1.1250) - 0.0135, gaps), np.maximum(ay - 0.645, 1.9 - x))
+    return np.maximum(np.maximum(np.abs(z + 0.036 * (ay / 0.9) ** 2.2 - 1.1290) - 0.0140, gaps), np.maximum(ay - 0.620, 1.9 - x))
 
 
 def tail_lamp_area(x, y, z):
@@ -429,10 +487,10 @@ def tail_lamp_area(x, y, z):
 def drl_area(x, y, z):
     """Five slanted blocks along the top of each lamp."""
     ay = np.abs(y)
-    s = _along(x, ay) - 0.95 * (z - 0.922)
+    s = _along(x, ay) - 0.95 * (z - 0.910)
     blocks = np.abs(np.mod(s - 0.375, 0.0880) - 0.0440) - 0.0375
     d = np.maximum(blocks, np.maximum(0.375 - s, s - 0.815))
-    top = 0.936 + 0.010 * smoothstep(0.55, 0.85, _along(x, ay))
+    top = np.interp(_along(x, ay), [0.39, 0.82], [0.904, 0.944])
     return np.maximum(np.maximum(d, np.abs(z - top + 0.0135) - 0.0135), np.maximum(0.455 - ay, x + 1.55))
 
 
@@ -442,7 +500,7 @@ def cells_area(x, y, z):
 
 
 def grille_bar_area(x, y, z):
-    return np.maximum(np.maximum(np.abs(z - 0.9100) - 0.0075, np.abs(y) - 0.440), x + 1.9)
+    return np.maximum(np.maximum(np.abs(z - 0.8920) - 0.0080, np.abs(y) - 0.456), x + 1.9)
 
 
 def under_area(x, y, z):
@@ -471,11 +529,11 @@ def _name(u, z, centre_z, width, height, letter, stroke):
 
 
 def name_rear_area(x, y, z):
-    return np.maximum(_name(y, z, 1.030, 0.380, 0.026, 0.038, 0.0068), 1.9 - x)
+    return np.maximum(_name(y, z, 0.977, 0.470, 0.026, 0.042, 0.0072), 1.9 - x)
 
 
 def reflector_area(x, y, z):
-    return np.maximum(box2(np.abs(y), z, (0.560, 0.588), (0.066, 0.016), 0.005), 1.9 - x)
+    return np.maximum(box2(np.abs(y), z, (0.486, 0.581), (0.084, 0.018), 0.008), 1.9 - x)
 
 
 def cup_area(x, y, z):
@@ -525,19 +583,20 @@ def recipes(parts, panels, look):
 
     part('cladding', cladding, ((-2.24, 0, 0.20), (2.22, 0.96, 0.90)), 0.0105, True, None, 'plastic', 15000)
     part('lamp_panel', lamp_panel, NOSE, 0.0062, True, deep(0.052), 'gloss', 5500)
-    part('grille_teeth', grille_teeth, ((-2.20, 0, 0.86), (-1.85, 0.46, 0.90)), 0.0040, True, deep(0.030), 'gloss', 3500)
+    part('grille_teeth', grille_teeth, ((-2.20, 0, 0.85), (-1.85, 0.47, 0.89)), 0.0040, True, deep(0.030), 'gloss', 3500)
     part('bumper_frame', bumper_frame, ((-2.26, 0, 0.18), (-1.76, 0.80, 0.39)), 0.0070, True, deep(0.034), 'silver', 3400)
     part('lower_grille', lower_grille, ((-2.24, 0, 0.35), (-1.90, 0.60, 0.53)), 0.0046, True, deep(0.050), 'plastic', 9000)
     part('upper_bar', upper_bar, ((-2.24, 0, 0.42), (-1.70, 0.90, 0.80)), 0.0044, True, deep(0.050), 'plastic', 14000)
     part('rear_frame', rear_frame, ((1.90, 0, 0.32), (2.24, 0.72, 0.54)), 0.0065, True, deep(0.012), 'silver', 3000)
-    part('plate_front', plate_front, ((-2.24, -0.27, 0.46), (-2.18, 0.27, 0.61)), 0.0060, False, None, 'plate', 200)
-    part('plate_rear', plate_rear, ((2.09, -0.27, 0.80), (2.16, 0.27, 0.96)), 0.0060, False, None, 'plate', 200)
-    part('spoiler', spoiler, ((1.44, 0, 1.13), (2.10, 0.82, 1.64)), 0.0054, True, deep(0.010), 'gloss', 11000)
-    part('stop_lamp', stop_lamp, ((1.76, -0.15, 1.50), (1.81, 0.15, 1.54)), 0.0025, False, None, 'red', 200)
-    part('rails', rails, ((-0.42, 0.48, 1.47), (1.50, 0.63, 1.68)), 0.0070, True, lambda x, y, z: skin(x, y, z) > -0.012, 'rail', 2600)
+    part('plate_front', plate_front, ((-2.24, -0.27, 0.41), (-2.17, 0.27, 0.56)), 0.0060, False, None, 'plate', 200)
+    part('plate_rear', plate_rear, ((2.05, -0.27, 0.78), (2.15, 0.27, 0.94)), 0.0060, False, None, 'plate', 200)
+    part('spoiler', spoiler, ((1.47, 0, 1.37), (1.80, 0.64, 1.56)), 0.0036, True, deep(0.010), 'gloss', 11000)
+    part('mirror_lamp', mirror_lamp, ((-0.76, 0.86, 1.09), (-0.50, 1.02, 1.14)), 0.0020, False, None, 'silver', 900)
+    part('stop_lamp', stop_lamp, ((1.73, -0.15, 1.45), (1.78, 0.15, 1.49)), 0.0025, False, None, 'red', 200)
+    part('rails', rails, ((-0.46, 0.45, 1.41), (1.50, 0.62, 1.64)), 0.0070, True, lambda x, y, z: skin(x, y, z) > -0.012, 'rail', 2600)
     part('handles', handles, ((-0.08, 0.80, 0.93), (1.16, 0.96, 1.04)), 0.0055, True, None, 'paint', 2600)
-    part('rear_wiper', rear_wiper, ((1.94, -0.06, 1.17), (2.09, 0.36, 1.28)), 0.0048, False, None, 'plastic', 700)
-    part('fin', fin, ((1.10, -0.04, 1.56), (1.44, 0.04, 1.69)), 0.0060, False, None, 'gloss', 600)
+    part('rear_wiper', rear_wiper, ((1.90, -0.36, 1.16), (2.06, 0.06, 1.26)), 0.0048, False, None, 'plastic', 700)
+    part('fin', fin, ((1.05, -0.04, 1.50), (1.44, 0.04, 1.66)), 0.0060, False, None, 'gloss', 600)
     part('gas_tanks', gas_tanks, ((1.55, -0.50, 0.36), (2.09, 0.50, 0.64)), 0.0090, False, None, 'gas', 3600)
     part('drive_rear', drive_rear, ((-1.20, -0.70, 0.28), (1.46, 0.70, 0.50)), 0.0100, False, None, 'drive', 3600)
     R = ((-0.25, -0.11, -0.25), (0.25, 0.115, 0.25))
@@ -548,31 +607,32 @@ def recipes(parts, panels, look):
     sheet('drl', 0.001, drl_area, NOSE, 0.0052, 0.006, 'lamp', 2600)
     sheet('lamp_cells', -0.013, cells_area, NOSE, 0.0060, 0.008, 'cells', 900)
     sheet('lamp_cover', 0.0032, C.lamp_cover_area, NOSE, 0.0090, 0, 'lens', 1600)
-    sheet('grille_bar', 0.002, grille_bar_area, ((-2.22, 0, 0.88), (-1.85, 0.48, 0.94)), 0.0055, 0.012, 'silver', 900)
-    sheet('fog_lamps', -0.010, fog_ring, ((-2.22, 0.66, 0.66), (-1.80, 0.88, 0.80)), 0.0060, 0.010, 'fog', 500)
-    sheet('gate_band', -0.002, gate_band_area, ((1.95, 0, 1.06), (2.18, 0.72, 1.20)), 0.009, 0.010, 'gloss', 1200)
-    sheet('light_bar', 0.002, light_bar_area, ((1.95, 0, 1.09), (2.18, 0.70, 1.16)), 0.0050, 0.006, 'red', 2200)
-    sheet('gate_rim', -0.003, C.gate_rim_area, ((1.58, 0, 1.12), (2.12, 0.74, 1.64)), 0.009, 0.008, 'gloss', 1600)
+    sheet('grille_bar', 0.002, grille_bar_area, ((-2.22, 0, 0.86), (-1.85, 0.48, 0.92)), 0.0055, 0.012, 'silver', 900)
+    sheet('fog_lamps', -0.010, fog_ring, ((-2.22, 0.66, 0.62), (-1.80, 0.88, 0.74)), 0.0060, 0.010, 'fog', 500)
+    sheet('gate_band', -0.002, gate_band_area, ((1.90, 0, 1.04), (2.18, 0.72, 1.20)), 0.009, 0.010, 'gloss', 1200)
+    sheet('light_bar', 0.002, light_bar_area, ((1.90, 0, 1.07), (2.18, 0.70, 1.16)), 0.0050, 0.006, 'red', 2200)
+    sheet('gate_rim', -0.003, C.gate_rim_area, ((1.50, 0, 1.12), (2.12, 0.74, 1.64)), 0.009, 0.008, 'gloss', 1600)
+    sheet('gate_trim', 0.0025, gate_trim_area, ((1.52, 0.5, 1.13), (2.00, 0.72, 1.44)), 0.0036, 0.006, 'silver', 900)
     sheet('gate_glass', -0.006, C.rear_glass_area, ((1.56, 0, 1.16), (2.10, 0.68, 1.58)), 0.012, 0, 'glass', 700)
     sheet('tail_housing', -0.003, C.tail_housing_area, ((1.64, 0.60, 0.90), (2.18, 0.94, 1.19)), 0.0080, 0, 'gloss', 2600)
     sheet('tail_lamps', 0.003, tail_lamp_area, ((1.82, 0.62, 0.94), (2.18, 0.94, 1.17)), 0.0060, 0.007, 'red', 1500)
-    sheet('reflectors', 0.010, reflector_area, ((1.85, 0.45, 0.55), (2.24, 0.66, 0.63)), 0.0070, 0.006, 'red', 300)
+    sheet('reflectors', 0.010, reflector_area, ((1.85, 0.38, 0.54), (2.24, 0.62, 0.62)), 0.0070, 0.006, 'red', 300)
     sheet('handle_cups', 0.0012, cup_area, ((-0.02, 0.78, 0.90), (1.12, 0.94, 1.06)), 0.0070, 0, 'gloss', 500)
     sheet('glass_side', -0.008, C.side_glass_area, ((-0.72, 0.45, 1.06), (1.76, 0.92, 1.52)), 0.012, 0, 'glass', 2000)
     sheet('frame_black', -0.003, C.frame_area, ((-0.84, 0.45, 1.02), (1.82, 0.95, 1.56)), 0.009, 0.008, 'gloss', 5000)
-    sheet('glass_front', -0.004, C.front_glass_area, ((-1.14, 0, 1.10), (0.06, 0.82, 1.62)), 0.012, 0, 'glass', 1400)
-    sheet('cowl', -0.006, C.cowl_area, ((-1.10, 0, 1.06), (-0.70, 0.82, 1.24)), 0.0080, 0, 'plastic', 700)
+    sheet('glass_front', -0.004, C.front_glass_area, ((-1.14, 0, 1.08), (0.10, 0.82, 1.62)), 0.012, 0, 'glass', 1400)
+    sheet('cowl', -0.006, C.cowl_area, ((-1.10, 0, 1.04), (-0.62, 0.82, 1.24)), 0.0080, 0, 'plastic', 700)
     sheet('bonnet', 0, C.bonnet_area, ((-2.22, 0, 0.90), (-0.86, 0.86, 1.24)), 0.0060, 0.007, 'paint', 9000)
     sheet('roof_paint', 0, C.roof_area, ((-1.14, 0, 1.04), (2.14, 0.90, 1.70)), 0.0100, 0.007, 'roof', 9000)
     sheet('sunroof_front', -0.001, sunroof_a, ((-0.12, 0, 1.50), (0.50, 0.50, 1.68)), 0.012, 0.014, 'gloss', 1200)
     sheet('sunroof_rear', -0.001, sunroof_b, ((0.38, 0, 1.50), (0.98, 0.50, 1.68)), 0.012, 0.014, 'gloss', 1200)
-    TAIL = ((1.56, 0, 0.62), (2.24, 0.92, 1.68))
+    TAIL = ((1.50, 0, 0.62), (2.24, 0.92, 1.68))
     for n, step in (('gate_paint', 0.0085), ('gate_inner', 0.018)):
         up, area, _, _, m, e = panels[n]
         panels[n] = (up, area, TAIL, step, m, e)
     up, area, _, step, m, e = panels['body_paint']
     panels['body_paint'] = (up, area, ((-2.24, 0, 0.22), (2.22, 0.96, 1.72)), step, m, e)
-    panels['name_rear'] = (0.004, name_rear_area, ((2.05, -0.22, 1.00), (2.18, 0.22, 1.06)), 0.0032, False, 0.006)
+    panels['name_rear'] = (0.004, name_rear_area, ((2.03, -0.26, 0.94), (2.18, 0.26, 1.01)), 0.0032, False, 0.006)
     look['name_rear'] = ('silver', 2200)
 
 
@@ -588,7 +648,7 @@ WHEELS = ('tyre17', 'wheel_alloy17', 'wheel_facets', 'wheel_cover17', 'brake', '
 SHOWN = ('tyre17', 'wheel_alloy17', 'wheel_facets')
 HIDDEN = ('engine', 'motor', 'battery', 'cable', 'gas_tanks', 'drive_rear')
 PIVOTS = {
-    'tailgate': (1.630, 0.0, 1.552),
-    'mirror_r': (-0.655, 0.852, 1.108), 'mirror_l': (-0.655, -0.852, 1.108),
+    'tailgate': (1.600, 0.0, 1.505),
+    'mirror_r': (-0.690, 0.790, 1.090), 'mirror_l': (-0.690, -0.790, 1.090),
     'wiper_a_pivot': (-1.013, -0.56, 1.174), 'wiper_b_pivot': (-1.013, 0.02, 1.174),
 }

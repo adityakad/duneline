@@ -57,7 +57,7 @@ const DUSTER: Look = {
 
 const VICTORIS: Look = {
   folder: 'model/victoris/', front: -1.3, rear: 1.3, track: 0.78, hub: 0.346,
-  plates: { front: [-2.2172, 0.532], rear: [2.1295, 0.88, 0.07] },
+  plates: { front: [-2.2052, 0.487], rear: [2.1115, 0.86, -0.262] },
   wheels: ['tyre17', 'wheel_cover17', 'wheel_alloy17', 'wheel_facets'],
   own: { wheel_alloy17: 'steel_black', wheel_facets: 'rim' },
   // from the feature list photographed by RushLane: covers on LXi and VXi, black alloys on ZXi, machined ones on ZXi+
@@ -79,9 +79,9 @@ const VICTORIS: Look = {
   },
   shows: {
     rearCamera: { shot: { az: 28, el: 24, dist: 6.2, at: [1.9, 0.6, 0] }, fx: [{ kind: 'pulse', at: [[2.17, 0.985, 0]], size: 0.16 }, { kind: 'fan', at: [2.2, 0.5, 0], turn: 0, spread: 110, reach: 3.0 }] },
-    connected: { shot: { az: 48, el: 20, dist: 6, at: [1.1, 1.3, 0] }, fx: [{ kind: 'waves', at: [[1.26, 1.66, 0]], size: 0.9 }] },
-    fogLamps: { shot: { az: 152, el: 8, dist: 4.0, at: [-2.0, 0.7, 0.3] }, fx: [{ kind: 'pulse', at: [[-2.06, 0.73, 0.742], [-2.06, 0.73, -0.742]], size: 0.18 }] },
-    keyless: { shot: { az: 112, el: 10, dist: 4.4, at: [0, 0.9, 0.5] }, fx: [{ kind: 'waves', at: [[0.064, 0.968, 0.93]], size: 0.55 }, { kind: 'glow', parts: ['handles'] }] },
+    connected: { shot: { az: 48, el: 20, dist: 6, at: [1.1, 1.3, 0] }, fx: [{ kind: 'waves', at: [[1.28, 1.62, 0]], size: 0.9 }] },
+    fogLamps: { shot: { az: 152, el: 8, dist: 4.0, at: [-2.0, 0.7, 0.3] }, fx: [{ kind: 'pulse', at: [[-2.01, 0.676, 0.722], [-2.01, 0.676, -0.722]], size: 0.18 }] },
+    keyless: { shot: { az: 112, el: 10, dist: 4.4, at: [0, 0.9, 0.5] }, fx: [{ kind: 'waves', at: [[0.068, 0.972, 0.88]], size: 0.55 }, { kind: 'glow', parts: ['handles'] }] },
     powerSeats: { shot: { az: 232, el: 20, dist: 3.4, at: [0.1, 0.85, 0] }, see: true, fx: [{ kind: 'pulse', at: [[0, 0.6, -0.62]], size: 0.15 }] },
     headlamps: { shot: { az: 158, el: 8, dist: 4.6, at: [-2.0, 0.85, 0] }, move: { lamps: 3 }, fx: [{ kind: 'glow', parts: ['drl', 'lamp_cells', 'lamp_cover'] }] },
   },

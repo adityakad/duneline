@@ -66,7 +66,7 @@ class Studio {
     return p
   }
 
-  /** What the car reflects: the same dusk, with a photographer's soft boxes hung round it. Their crisp edges are what draws the shape of the body. */
+  /** What the car reflects: the same dusk, with a photographer's soft boxes hung round it. Their bright edges are what draws the shape of the body. */
   private dusk() {
     const scene = new Scene()
     scene.add(new Mesh(new SphereGeometry(10, 64, 48), new ShaderMaterial({
@@ -82,13 +82,13 @@ class Studio {
         void main() { vec3 d = normalize(vD);
         vec3 c = d.y > 0.0 ? skyColor(d) * 1.35 + vec3(0.20, 0.09, 0.11) * exp(-d.y * 9.0) : mix(skyColor(vec3(d.x, 0.01, d.z)) * 0.16, vec3(0.020, 0.010, 0.022), min(-d.y * 4.0, 1.0));
         vec3 x = vec3(1.0, 0.0, 0.0), z = vec3(0.0, 0.0, 1.0);
-        c += vec3(1.00, 0.82, 0.72) * 0.55 * panel(d, vec3(0.10, 1.0, 0.16), x, vec2(1.9, 0.20), 0.03);      // long strip overhead
-        c += vec3(1.00, 0.80, 0.70) * 2.1 * panel(d, vec3(-0.10, 0.50, 1.0), x, vec2(1.7, 0.17), 0.03);     // near side
+        c += vec3(1.00, 0.82, 0.72) * 0.55 * panel(d, vec3(0.10, 1.0, 0.16), x, vec2(1.9, 0.20), 0.10);      // long strip overhead
+        c += vec3(1.00, 0.80, 0.70) * 2.1 * panel(d, vec3(-0.10, 0.50, 1.0), x, vec2(1.7, 0.17), 0.10);     // near side
         c += vec3(1.00, 0.72, 0.66) * 0.42 * panel(d, vec3(-0.25, 0.22, 1.0), x, vec2(1.9, 0.34), 0.16);    // its spill, lower down
-        c += vec3(0.95, 0.70, 0.82) * 2.0 * panel(d, vec3(0.0, 0.50, -1.0), x, vec2(1.7, 0.15), 0.03);      // far side
+        c += vec3(0.95, 0.70, 0.82) * 2.0 * panel(d, vec3(0.0, 0.50, -1.0), x, vec2(1.7, 0.15), 0.10);      // far side
         c += vec3(0.95, 0.62, 0.70) * 0.42 * panel(d, vec3(0.0, 0.22, -1.0), x, vec2(1.9, 0.34), 0.16);
-        c += vec3(1.00, 0.80, 0.70) * 0.6 * panel(d, vec3(-1.0, 0.55, 0.10), z, vec2(1.1, 0.16), 0.03);     // ahead
-        c += vec3(1.00, 0.76, 0.72) * 0.7 * panel(d, vec3(1.0, 0.60, 0.05), z, vec2(1.0, 0.15), 0.03);      // behind
+        c += vec3(1.00, 0.80, 0.70) * 0.6 * panel(d, vec3(-1.0, 0.55, 0.10), z, vec2(1.1, 0.16), 0.10);     // ahead
+        c += vec3(1.00, 0.76, 0.72) * 0.7 * panel(d, vec3(1.0, 0.60, 0.05), z, vec2(1.0, 0.15), 0.10);      // behind
         gl_FragColor = vec4(c, 1.0); }`,
     })))
     const pm = new PMREMGenerator(this.renderer)

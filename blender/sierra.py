@@ -9,13 +9,14 @@ seats, dashboard, engine, steel wheel and brakes are simple stand-ins on every c
 import numpy as np
 
 import car
-from car import GAP, SKIN_T, _alloy, _arm, _barrel, _fold, _layer, _less, _ring2, sym, table
+from car import GAP, SKIN_T, _alloy, _arm, _barrel, _fold, _layer, _less, _ring2, sym, table, _run, _soften
 from sdf import (Curve, Table2D, box, box2, capsule, cut, fillet, polygon, rmax, rmin, rot, smoothstep)
 
 AXLE_F, AXLE_R, WHEEL_Y, WHEEL_R = -1.365, 1.365, 0.795, 0.358
 
 # ---------- the outer skin ----------
 
+_BROW, _BASE, _END = (-2.000, 1.014), (-1.010, 1.142), (1.900, 1.612)
 _line = [  # x, z, corner radius
     (-1.960, 0.262, .04), (-2.070, 0.300, .04), (-2.112, 0.380, .05), (-2.124, 0.480, .06), (-2.125, 0.735, .02),
     (-2.102, 0.765, .02), (-2.114, 0.835, .03), (-2.090, 0.930, .03), (-2.078, 0.972, .03), (-2.000, 1.014, .12),
@@ -23,11 +24,17 @@ _line = [  # x, z, corner radius
     (0.300, 1.650, 1.0), (0.900, 1.656, 1.5), (1.500, 1.640, 1.0), (1.900, 1.612, .03), (1.985, 1.530, .03), (2.150, 1.198, .03),
     (2.166, 1.185, .012), (2.176, 1.070, .04), (2.184, 0.950, .10), (2.180, 0.790, .05), (2.142, 0.722, .02), (2.176, 0.655, .02),
     (2.212, 0.590, .04), (2.206, 0.440, .05), (2.020, 0.300, .06), (1.780, 0.275, .05)]
-SIDE = fillet([p[:2] for p in _line], [p[2] for p in _line])
+# corners at the nose and tail, one even curve over the bonnet and one over the glass and roof
+_a, _b = [next(i for i, p in enumerate(_line) if p[:2] == q) for q in (_BASE, _END)]
+_c = next(i for i, p in enumerate(_line) if p[:2] == _BROW)
+_top = [p[:2] for p in _line]
+SIDE = np.concatenate([fillet([p[:2] for p in _line[_b:]] + [p[:2] for p in _line[:_c + 1]], [0] + [p[2] for p in _line[_b + 1:]] + [p[2] for p in _line[:_c]] + [0]),
+                       _run(_top[_c:_a + 1])[1:], _run(_top[_a:_b + 1])[1:-1]])
 _side = Table2D(lambda u, v: polygon(u, v, SIDE), -2.7, 2.7, -0.2, 2.1, 0.0025, key=SIDE)
+_soften(_side, 0.98, 1.03, 5)
 
-_width = Curve([(0.0, 0.79), (0.28, 0.810), (0.40, 0.852), (0.56, 0.868), (0.80, 0.876), (0.98, 0.874),
-                (1.060, 0.866), (1.120, 0.838), (1.165, 0.808), (1.50, 0.708), (1.60, 0.660), (1.80, 0.56)], blur=0.014)
+_width = Curve([(0.0, 0.79), (0.28, 0.810), (0.40, 0.852), (0.56, 0.868), *map(tuple, _run(
+    [(0.80, 0.876), (0.98, 0.874), (1.060, 0.866), (1.120, 0.838), (1.165, 0.808), (1.33, 0.762), (1.50, 0.708), (1.60, 0.660), (1.80, 0.56)], 0.05))], blur=0.014)
 
 
 def half_width(x, z):
@@ -301,7 +308,7 @@ def rails(x, y, z):
     return rmax(_rail(x, z), np.abs(np.abs(y) - yc) - 0.0150, 0.007)
 
 
-_moved = {n: getattr(car, n) for n in ('mirror_lower', 'mirror_glass', 'fin', 'wiper', 'engine', 'liner')}
+_moved = {n: getattr(car, n) for n in ('fin', 'wiper', 'engine')}
 
 
 def mirror(x, y, z):
@@ -315,11 +322,11 @@ def mirror(x, y, z):
 
 
 def mirror_lower(x, y, z):
-    return _moved['mirror_lower'](x + 0.025, y - 0.015, z - 0.004)
+    return car.plain_mirror_lower(x + 0.025, y - 0.015, z - 0.004)
 
 
 def mirror_glass(x, y, z):
-    return _moved['mirror_glass'](x + 0.025, y - 0.015, z - 0.002)
+    return car.plain_mirror_glass(x + 0.025, y - 0.015, z - 0.002)
 
 
 def fin(x, y, z):
@@ -332,10 +339,6 @@ def wiper(x, y, z, y0):
 
 def engine(x, y, z):
     return _moved['engine'](x + 0.035, y, z)
-
-
-def liner(x, y, z):
-    return cut(_moved['liner'](x, y, z), windscreen(x, y, z) - 0.030)
 
 
 # ---------- wheels ----------
@@ -582,7 +585,7 @@ def recipes(parts, panels, look):
     part('fin', fin, ((1.45, -0.04, 1.62), (1.78, 0.04, 1.74)), 0.0060, False, None, 'gloss', 600)
     look['well_liner'] = ('lining', 1600)
     parts['well_liner'] = (car.well_liner, ((-1.84, 0.42, 0.02), (1.84, 0.94, 0.82)), 0.0120, True, None)
-    parts['liner'] = (liner, ((-1.02, 0, 0.40), (2.16, 0.92, 1.68)), *parts['liner'][2:])
+    parts.pop('liner', None)
     parts['engine'] = (engine, ((-1.84, -0.70, 0.30), (-1.14, 0.70, 0.96)), *parts['engine'][2:])
     parts['fin'] = (fin, *parts['fin'][1:])
     T = WHEEL_R + 0.012

@@ -69,7 +69,7 @@ LOOK = {
     'lamp_trim': ('accent', 1200), 'grip_pocket': ('mask', 400),
     'tail_housing': ('gloss', 3000), 'tail_lamps': ('red', 1800), 'tail_white': ('white', 2000),
     'rear_frame': ('silver', 3600), 'reflectors': ('red', 300), 'door_badge': ('gloss', 700),
-    'rails': ('plastic', 3400), 'mirror': ('paint', 1700), 'mirror_lower': ('gloss', 1100),
+    'rails': ('plastic', 3400), 'mirror': ('paint', 4200), 'mirror_lower': ('gloss', 3600),
     'mirror_glass': ('alloy', 200), 'handles': ('paint', 1500), 'handle_cups': ('gloss', 300), 'fin': ('gloss', 600),
     'wiper_a': ('plastic', 700), 'wiper_b': ('plastic', 700), 'rear_wiper': ('plastic', 700),
     'seats_front': ('seat', 7500), 'seats_rear': ('seat', 4500), 'dash': ('dash', 4500), 'cabin_floor': ('lining', 900),
@@ -79,7 +79,7 @@ LOOK = {
     'wheel_facets18': ('alloy', 3600), 'brake': ('disc', 1400), 'caliper': ('drive', 700),
 }
 
-GATE = ('gate_paint', 'gate_inner', 'gate_rim', 'gate_band', 'gate_recess', 'gate_glass', 'light_bar', 'name_rear', 'spoiler', 'fins', 'under_spoiler', 'stop_lamp', 'rear_wiper', 'plate_rear')
+GATE = ('gate_paint', 'gate_inner', 'gate_rim', 'gate_trim', 'gate_band', 'gate_recess', 'gate_glass', 'light_bar', 'name_rear', 'spoiler', 'fins', 'under_spoiler', 'stop_lamp', 'rear_wiper', 'plate_rear')
 WHEEL_KIND = ('tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_facets18', 'brake', 'caliper')
 PIVOTS = {
     'tailgate': (1.665, 0.0, 1.572),
@@ -271,10 +271,11 @@ def reflect(ob, name, f, offset=(0, 0, 0)):
 def assemble(names=None, scale=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = make_materials()
-    obs = {n: make_part(n, mats, scale) for n in (names or LOOK) if os.path.exists(os.path.join(P.OUT, n + '.npz'))}
+    obs = {n: make_part(n, mats, scale) for n in (names or LOOK) if (n in P.PARTS or n in P.PANELS or n == 'seams') and os.path.exists(os.path.join(P.OUT, n + '.npz'))}
     if 'mirror' in obs:
-        left = [reflect(obs[n], n + '_l', P.PARTS[n][0]) for n in ('mirror', 'mirror_lower', 'mirror_glass')]
-        obs['mirror_r'] = pivot('mirror_r', [obs[n] for n in ('mirror', 'mirror_lower', 'mirror_glass')])
+        both = [n for n in ('mirror', 'mirror_lower', 'mirror_glass', 'mirror_lamp') if n in obs]
+        left = [reflect(obs[n], n + '_l', P.PARTS[n][0]) for n in both]
+        obs['mirror_r'] = pivot('mirror_r', [obs[n] for n in both])
         obs['mirror_l'] = pivot('mirror_l', left)
     gate = [obs[n] for n in GATE if n in obs]
     if gate:
