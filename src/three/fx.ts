@@ -24,7 +24,7 @@ const cabin = (at: P, dist = 3.3): Shot => ({ az: 13, el: 31, dist, at })
 const DASH: P = [-0.62, 1.09, 0.03], DIAL: P = [-0.64, 1.085, -0.365], WHEEL: P = [-0.5, 0.97, -0.365]
 
 /** How each listed feature is shown on the model. Positions are schematic. */
-export const SHOWS: Record<FeatureId, Show> = {
+export const SHOWS: Partial<Record<FeatureId, Show>> = {
   airbags: { shot: { az: 128, el: 22, dist: 4.9, at: [0, 0.95, 0] }, see: true, fx: [{ kind: 'bubble', at: [[-0.38, 1.02, -0.365], [-0.52, 1.0, 0.365], [0.02, 0.85, 0.62], [0.02, 0.85, -0.62], [0.35, 1.36, 0.6], [0.35, 1.36, -0.6]], size: 0.17 }] },
   esc: { shot: { az: 118, el: 18, dist: 6.2, at: [0, 0.6, 0] }, fx: [{ kind: 'wheels' }, { kind: 'pulse', at: [WHEELS[0], WHEELS[1]], size: 0.5 }] },
   tpms: { shot: { az: 100, el: 8, dist: 5.6, at: [0, 0.55, 0] }, fx: [{ kind: 'wheels' }] },
@@ -164,11 +164,12 @@ export class Effects {
 
   focus(id: FeatureId | null, tint: number) {
     this.clear()
-    const see = id ? SHOWS[id].see : false
-    Object.assign(this.car.goal, { gate: 0, roof: 0, mirrors: 0, wipers: 0, lamps: 1 }, id ? SHOWS[id].move : {})
-    if (!id) return see
+    const show = id ? SHOWS[id] : undefined
+    const see = show?.see ?? false
+    Object.assign(this.car.goal, { gate: 0, roof: 0, mirrors: 0, wipers: 0, lamps: 1 }, show?.move)
+    if (!show) return see
     this.uniforms.uTint.value.set(tint).lerp(new Color(0xffd9a8), 0.35)
-    SHOWS[id].fx.forEach((e) => this.add(e))
+    show.fx.forEach((e) => this.add(e))
     this.want = 1
     return see
   }
@@ -180,9 +181,11 @@ export class Effects {
     const spots: P[] = []
     for (const id of ids) {
       if (id === 'wheels') { spots.push(WHEELS[0], WHEELS[1]); continue }
-      const [e] = SHOWS[id].fx
+      const show = SHOWS[id]
+      if (!show) continue
+      const [e] = show.fx
       if ('at' in e && Array.isArray(e.at[0])) spots.push((e.at as P[])[0])
-      else spots.push(SHOWS[id].shot.at)
+      else spots.push(show.shot.at)
     }
     if (spots.length) this.add({ kind: 'pulse', at: spots, size: 0.17 })
     this.want = 1

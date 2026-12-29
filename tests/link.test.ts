@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { START, readChoices, sectionLink, writeChoices, type Choices } from '../src/link'
-import { VARIANTS } from '../src/data'
+import { readChoices as readFor, sectionLink, startOf, writeChoices as writeFor, type Choices } from '../src/link'
+import { DUSTER } from '../src/cars/duster'
+
+const VARIANTS = DUSTER.variants, START = startOf(DUSTER)
+const readChoices = (search: string) => readFor(DUSTER, search)
+const writeChoices = (c: Choices, search?: string) => writeFor(DUSTER, c, search)
 
 const PAGE = 'https://example.test/duneline/'
 const busy: Choices = {

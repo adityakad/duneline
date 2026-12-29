@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { writeChoices, type Choices } from '../link'
+import { useCar } from './car'
 
 export function useStill() {
   const [still, set] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -49,9 +50,10 @@ export function useSeen<T extends Element>() {
 
 /** Keeps the address bar in step with the choices on the page */
 export function useAddress(choices: Choices) {
+  const car = useCar()
   useEffect(() => {
     const write = () => {
-      const search = writeChoices(choices, location.search)
+      const search = writeChoices(car, choices, location.search)
       if (search !== location.search) history.replaceState(history.state, '', location.pathname + search + location.hash)
     }
     // browsers limit how often the address may change, and the budget slider moves fast
@@ -59,7 +61,7 @@ export function useAddress(choices: Choices) {
     // going back to an earlier section brings back its older address, but the choices stay
     addEventListener('popstate', write)
     return () => { clearTimeout(id); removeEventListener('popstate', write) }
-  }, [choices])
+  }, [car, choices])
 }
 
 /** The current time, ticking every second. In development, ?now=2027-01-01T00:00 pretends it's another day. */

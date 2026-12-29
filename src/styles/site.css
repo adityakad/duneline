@@ -16,6 +16,9 @@
   color-scheme: dark;
 }
 [data-engine='p10'] { --engine: var(--p10); }
+[data-engine='k15c'] { --engine: var(--p10); }
+[data-engine='k15'] { --engine: var(--p13); }
+[data-engine='m15h'] { --engine: var(--hyb); }
 [data-engine='p13'] { --engine: var(--p13); }
 [data-engine='hyb'] { --engine: var(--hyb); }
 
@@ -81,6 +84,11 @@ h4 { font-size: 0.95rem; font-weight: 650; color: var(--soft); }
 .hero { position: relative; height: 100svh; min-height: 560px; max-height: 1100px; overflow: hidden; }
 .hero-stage { position: absolute; inset: 0; }
 .hero-copy { position: absolute; left: var(--pad); top: clamp(84px, 15svh, 170px); max-width: min(700px, calc(100% - var(--pad) * 2)); }
+.dunes { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cars { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: clamp(18px, 3vw, 40px); }
+.cars a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 16px; border-radius: 20px; background: rgb(15 12 32 / 0.55); box-shadow: inset 0 0 0 1.5px rgb(251 238 224 / 0.35); color: var(--ink); font-size: 0.95rem; font-weight: 600; text-decoration: none; }
+.cars a:hover { background: rgb(251 238 224 / 0.16); }
+.cars a[aria-current] { background: var(--ink); color: var(--night); }
 .hero h1 { font-size: clamp(3rem, 9.4vw, 8.6rem); line-height: 0.86; margin-bottom: 0.28em; }
 .hero h1 span { display: block; animation: horizon 1.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .hero h1 span + span { animation-delay: 0.12s; }
@@ -200,9 +208,19 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border-radius
 .chip { min-height: 38px; padding: 6px 13px; border: 0; border-radius: 9px; background: var(--raised); text-align: left; line-height: 1.3; transition: background 0.2s; }
 .chip:hover { background: var(--line); }
 .chip[aria-pressed='true'] { background: var(--sand); color: #2a1406; font-weight: 600; }
+li.chip { display: grid; align-items: center; }
+.chip.still:hover { background: var(--raised); }
 summary { min-height: 40px; display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--sand); }
 summary::before { content: '+'; font-weight: 700; width: 1ch; }
 details[open] summary::before { content: '−'; }
+
+/* the display face draws a tiny plus sign, and ZXi+ is not ZXi */
+[data-car='victoris'] :is(.matches h4, .detail h3, .verdict h3) { font-family: var(--body); font-stretch: 100%; font-weight: 700; }
+
+/* a car without a 3D model: the details take the picture's place */
+.now { display: none; }
+.deck[data-flat] .detail { grid-row: 1 / 3; position: sticky; top: 24px; }
+.answer[data-flat] { grid-template-columns: minmax(0, 60rem); }
 
 /* compare */
 .compare-stage { height: clamp(260px, 50svh, 540px); border-radius: 18px; margin-bottom: 24px; }
@@ -250,6 +268,9 @@ details[open] summary::before { content: '−'; }
   /* a plain column, so the car stays in view while the prices scroll under it */
   .deck { display: block; }
   .deck-stage { position: sticky; top: 0; z-index: 4; height: 36svh; min-height: 230px; margin-inline: calc(var(--pad) * -1); border-radius: 0; box-shadow: 0 14px 24px -8px var(--night); }
+  .now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; position: sticky; top: 0; z-index: 4; margin-inline: calc(var(--pad) * -1); padding: 12px var(--pad); background: var(--raised); box-shadow: 0 14px 24px -8px var(--night); }
+  .now a { margin-left: auto; padding: 4px 0; }
+  .deck[data-flat] .detail { position: static; }
   .ladder { margin-top: 14px; }
   .detail { margin-top: 28px; }
   .answer { display: flex; flex-direction: column-reverse; align-items: stretch; }
@@ -258,6 +279,7 @@ details[open] summary::before { content: '−'; }
 }
 @media (max-width: 640px) {
   .hero-copy { top: 74px; }
+  .hero[data-car='victoris'] h1 { font-size: clamp(2.2rem, 11vw, 5rem); }
   .hero h1 { font-size: clamp(2.5rem, 12.8vw, 5rem); }
   .actions .btn { flex: 1 1 auto; padding-inline: 16px; }
   .clock { width: 100%; justify-content: space-between; }

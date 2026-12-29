@@ -1,10 +1,7 @@
 // The page's choices, to and from the web address, so a link opens on what its sender was looking at.
 // Reading is forgiving: anything a link gets wrong is ignored, and the usual starting choice is used instead.
-import { FUELS, GEARS, MAX_WANTS, NO_ANSWERS, WANTS, type Answers } from './choose'
-import {
-  BUDGET_RANGE, ENGINES, GEARBOXES, variantById,
-  type EngineId, type GearboxId, type PriceBasis,
-} from './data'
+import { GEARS, MAX_WANTS, NO_ANSWERS, type Answers, type Gear } from './choose'
+import { variantById, type CarInfo, type EngineId, type FeatureId, type GearboxId, type PriceBasis } from './data'
 
 export interface FilterChoice { budget: number | null; engines: EngineId[]; gearboxes: GearboxId[] }
 export interface Choices extends FilterChoice {
@@ -17,65 +14,62 @@ export interface Choices extends FilterChoice {
 }
 export type Section = 'choose' | 'prices' | 'compare' | 'upgrade'
 
-export const START: Choices = {
-  basis: 'ex', budget: null, engines: [], gearboxes: [],
-  picked: 'adventure-p13-manual',
-  compare: ['evolution-p13-dct', 'h-techno-hyb-auto'],
-  from: 'evolution-p13-manual', to: 'adventure-p13-manual',
-  answers: NO_ANSWERS,
-}
+/** What a page shows before anyone has chosen anything */
+export const startOf = (car: CarInfo): Choices => ({ basis: 'ex', budget: null, engines: [], gearboxes: [], ...car.start, answers: NO_ANSWERS })
 
 const PARAMS = ['price', 'budget', 'engine', 'gearbox', 'car', 'cars', 'from', 'to', 'upto', 'drive', 'fuel', 'want']
-const some = <T extends string>(text: string | null, known: Record<T, unknown>) => {
+const some = <T extends string>(text: string | null, known: readonly T[]) => {
   const asked = (text ?? '').split(',')
-  return (Object.keys(known) as T[]).filter((k) => asked.includes(k))
+  return known.filter((k) => asked.includes(k))
 }
 
-export function readChoices(search: string): Choices {
+export function readChoices(car: CarInfo, search: string): Choices {
+  const start = startOf(car)
   const q = new URLSearchParams(search)
   const basis: PriceBasis = q.get('price') === 'road' ? 'road' : 'ex'
-  const [min, max] = BUDGET_RANGE[basis]
+  const [min, max] = car.budget[basis]
   const money = (name: string) => {
     const asked = Number(q.get(name))
     return asked > 0 && asked < max ? Math.max(min, Math.round(asked / 10000) * 10000) : null
   }
-  const car = (name: string) => variantById(q.get(name) ?? '')?.id
+  const variant = (name: string) => variantById(car, q.get(name) ?? '')?.id
 
   const cars = q.get('cars')
-  const known = [...new Set((cars ?? '').split(','))].filter((id) => variantById(id)).slice(0, 3)
+  const known = [...new Set((cars ?? '').split(','))].filter((id) => variantById(car, id)).slice(0, 3)
   // "cars=" on its own means none chosen; a list with nothing we recognise is a broken link
-  const compare = known.length || cars === '' ? known : START.compare
+  const compare = known.length || cars === '' ? known : start.compare
 
-  const from = car('from'), to = car('to')
-  const pair = from && to && from !== to ? { from, to } : { from: START.from, to: START.to }
+  const from = variant('from'), to = variant('to')
+  const pair = from && to && from !== to ? { from, to } : { from: start.from, to: start.to }
   return {
     basis,
     budget: money('budget'),
-    engines: some(q.get('engine'), ENGINES),
-    gearboxes: some(q.get('gearbox'), GEARBOXES),
-    picked: car('car') ?? START.picked,
+    engines: some(q.get('engine'), car.engines),
+    gearboxes: some(q.get('gearbox'), car.gearboxes),
+    picked: variant('car') ?? start.picked,
     compare,
     ...pair,
     answers: {
       budget: money('upto'),
-      gear: some(q.get('drive'), GEARS)[0] ?? null,
-      fuel: some(q.get('fuel'), FUELS)[0] ?? null,
-      wants: some(q.get('want'), WANTS).slice(0, MAX_WANTS),
+      gear: some(q.get('drive'), Object.keys(GEARS) as Gear[])[0] ?? null,
+      fuel: some(q.get('fuel'), car.fuels)[0] ?? null,
+      wants: some(q.get('want'), Object.keys(car.wants) as FeatureId[]).slice(0, MAX_WANTS),
     },
   }
 }
 
 /** The address bar's version: only what differs from the start. Keeps parameters that aren't ours. */
-export function writeChoices(c: Choices, search = ''): string {
+export function writeChoices(car: CarInfo, c: Choices, search = ''): string {
+  const start = startOf(car)
   const q = new URLSearchParams(search)
   PARAMS.forEach((p) => q.delete(p))
-  if (c.basis !== START.basis) q.set('price', c.basis)
+  if (c.basis !== start.basis) q.set('price', c.basis)
   if (c.budget !== null) q.set('budget', String(c.budget))
   if (c.engines.length) q.set('engine', c.engines.join())
   if (c.gearboxes.length) q.set('gearbox', c.gearboxes.join())
-  if (c.picked !== START.picked) q.set('car', c.picked)
-  if (c.compare.join() !== START.compare.join()) q.set('cars', c.compare.join())
-  if (c.from !== START.from || c.to !== START.to) { q.set('from', c.from); q.set('to', c.to) }
+  if (c.picked !== start.picked) q.set('car', c.picked)
+  if (c.compare.join() !== start.compare.join()) q.set('cars', c.compare.join())
+  if (c.from !== start.from || c.to !== start.to) { q.set('from', c.from); q.set('to', c.to) }
   setAnswers(q, c.answers)
   return tidy(q)
 }

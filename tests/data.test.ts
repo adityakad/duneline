@@ -1,9 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { DUSTER } from '../src/cars/duster'
 import {
-  VARIANTS, filterVariants, featureText, upgrade, variantById, byPrice, rupees, shortName,
-  hybridOfferOpen, HYBRID_OFFER_ENDS, SOURCES, type Variant,
+  filterVariants as filterFor, featureText, upgrade, variantById as byId, byPrice, rupees, shortName,
+  hybridOfferOpen, HYBRID_OFFER_ENDS, type Filters, type PriceBasis, type Variant,
 } from '../src/data'
+
+const VARIANTS = DUSTER.variants, SOURCES = DUSTER.sources
+const variantById = (id: string) => byId(DUSTER, id)
+const filterVariants = (f: Filters, b: PriceBasis) => filterFor(DUSTER, f, b)
 
 const v = (id: string): Variant => variantById(id) ?? assert.fail(`no variant ${id}`)
 const all = { budget: Infinity, engines: ['p10', 'p13', 'hyb'] as const, gearboxes: ['manual', 'dct', 'auto'] as const }

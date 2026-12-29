@@ -1,4 +1,5 @@
-import { BUDGET_RANGE, FEATURES, VARIANTS, rupees, shortName, type FeatureId, type PriceBasis, type Variant } from '../data'
+import { FEATURES, rupees, shortName, type FeatureId, type PriceBasis, type Variant } from '../data'
+import { useCar } from './car'
 import { useCount } from './hooks'
 
 export const BASIS: Record<PriceBasis, string> = { ex: 'ex-showroom', road: 'on-road' }
@@ -23,8 +24,15 @@ export function featureName(v: Variant, id: FeatureId): string {
     case 'airbags': case 'speakers': return x
     case 'wheels': return x.endsWith('inch') ? `${x} wheels` : `${x} wheels`
     case 'ac': return `${x} AC`
+    case 'powerSeats': return 'Powered driver’s seat'
     default: return `${x} ${FEATURES[id].label.toLowerCase()}`
   }
+}
+
+/** A feature. On a car with a 3D model, tapping it shows where it sits. */
+export function Chip({ text, on, onPick }: { text: string; on: boolean; onPick: () => void }) {
+  if (!useCar().model) return <li className="chip still">{text}</li>
+  return <li><button type="button" className="chip" aria-pressed={on} onClick={onPick}>{text}</button></li>
 }
 
 /** A row of choices where one is always on */
@@ -48,7 +56,7 @@ export function Toggle<T extends string>({ value, onChange, name, legend, option
 
 /** All the way right means any budget */
 export function BudgetSlider({ id, budget, onChange, basis }: { id: string; budget: number | null; onChange: (n: number | null) => void; basis: PriceBasis }) {
-  const [min, max] = BUDGET_RANGE[basis]
+  const [min, max] = useCar().budget[basis]
   const limit = budget === null ? max : Math.min(max, Math.max(min, budget))
   return (
     <div className="slider">
@@ -85,7 +93,7 @@ export function VariantSelect({ id, label, value, onChange, basis, empty, taken 
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         {empty && <option value="">{empty}</option>}
-        {VARIANTS.map((v) => (
+        {useCar().variants.map((v) => (
           <option key={v.id} value={v.id} disabled={taken.includes(v.id)}>
             {shortName(v)}, {rupees(basis === 'ex' ? v.ex : v.road)}
           </option>

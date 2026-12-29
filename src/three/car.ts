@@ -3,11 +3,11 @@ import {
   MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type IUniform,
   Vector3, type Material, type Texture, type WebGLProgramParametersWithUniforms,
 } from 'three'
-import { ENGINES, shortName, type EngineId, type Variant } from '../data'
+import { ENGINES, shortName, type Variant } from '../data'
 
 /** The paint shows the engine, matching the bars. It isn't a Renault colour. */
-export const PAINT: Record<EngineId, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b }
-export const GLOW: Record<EngineId, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da }
+export const PAINT: Record<string, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b }
+export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da }
 
 const FRONT = -1.3285, REAR = 1.3285, TRACK = 0.785, HUB = 0.35
 

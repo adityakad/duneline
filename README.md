@@ -1,12 +1,12 @@
 # Duneline
 
-An unofficial guide to the new Renault Duster for buyers in Bangalore. It compares all 14 variants on price and features, and shows each one on a 3D car you can turn, open up and see through.
+An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. The Renault Duster (14 variants) comes with a 3D car you can turn, open up and see through. The Maruti Victoris (21 variants) has prices and features so far, and its 3D car comes later. More cars are added one at a time.
 
 **Live site: https://adityakad.github.io/duneline/**
 
 ![The Duster driving across dunes at dusk, under the headline "Which Duster?"](docs/desktop.jpg)
 
-This project isn't made, approved or sponsored by Renault. It uses no Renault logo, photos or model files.
+This project isn't made, approved or sponsored by Renault or Maruti Suzuki. It uses none of their logos, photos or model files.
 
 ## What it does
 
@@ -19,7 +19,7 @@ This project isn't made, approved or sponsored by Renault. It uses no Renault lo
 - **Shareable links.** The address remembers the variants, filters and price type. A share button on each section opens the phone's share menu, or copies the link on a computer.
 - **Countdown** for the hybrid introductory price. It disappears at 23:59 IST on 31 December 2026.
 
-Anything the sources don't mention says "Not listed". It never says "No" unless a source does.
+Anything the sources don't mention says "Not listed". It never says "No" unless a source does. Where sources contradict each other it says "Sources differ"; for the Victoris, [the dealer checklist](docs/victoris-dealer-checklist.md) holds both sides.
 
 ## Run it
 
@@ -36,9 +36,18 @@ Every push to `main` runs the tests, then builds and publishes the site to GitHu
 
 To see the page on another date while developing, open `http://localhost:5178/?now=2027-01-01T00:00`.
 
+## Add a car
+
+1. Write its facts in `src/cars/<car>.ts`, following `victoris.ts`. Variant ids must be unique across the whole site, because shared links hold them.
+2. Add it to `CARS` and `ENGINES` in `src/data.ts`, and its engine colours to `src/styles/site.css`.
+3. Copy `victoris/index.html` to `<car>/index.html`, change its `data-car` and texts, and list it in `vite.config.ts`.
+4. Leave `model: false` until its own 3D likeness exists. The page then shows facts only.
+
+The Duster stays at the site's root, so links shared before there were other cars still work.
+
 ## How it's made
 
-- **Page:** React, TypeScript and Vite. There is no server. All prices and features are in [`src/data.ts`](src/data.ts).
+- **Page:** React, TypeScript and Vite. There is no server. Each car's prices and features are in its own file in [`src/cars/`](src/cars).
 - **3D:** three.js with hand-written shaders for the dunes, sky, dust and see-through effect. One graphics context draws every 3D picture on the page.
 - **Car:** built from code, with no downloaded models. `blender/car.py` describes its shapes in Python, and Blender adds materials and soft shadows. It is a close likeness, not a scan.
 
@@ -54,4 +63,4 @@ The prices appear before the 3D loads. Phones get a lighter model. With reduced 
 
 ## Sources
 
-Prices were checked on 24 December 2026, and on-road prices are estimates. The sources are linked at the bottom of the page.
+Duster prices were checked on 24 December 2026 and Victoris prices on 29 December 2026. On-road prices are estimates. The sources are linked at the bottom of the page.

@@ -243,7 +243,7 @@ export class View {
       if (!c) return
       const see = this.fx[0].focus(id, c.variant ? GLOW[c.variant.engine] : 0xffc27a)
       c.goal.see = this.see || see ? 1 : 0
-      this.shot = id ? SHOWS[id].shot : this.mode === 'hero' ? HERO : REST
+      this.shot = id && SHOWS[id] ? SHOWS[id].shot : this.mode === 'hero' ? HERO : REST
       this.user = { az: 0, el: 0 }
       this.touch()
     })
@@ -253,7 +253,7 @@ export class View {
     this.see = on
     this.when(() => {
       const c = this.cars[0]
-      if (c) c.goal.see = on || (this.focusId && SHOWS[this.focusId].see) ? 1 : 0
+      if (c) c.goal.see = on || (this.focusId && SHOWS[this.focusId]?.see) ? 1 : 0
       this.touch()
     })
   }

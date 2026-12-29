@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { SOURCES, hybridOfferOpen, variantById, type PriceBasis, type Variant } from './data'
+import { hybridOfferOpen, variantById, type PriceBasis, type Variant } from './data'
+import { useCar } from './ui/car'
 import { Choose } from './ui/Choose'
 import { Compare } from './ui/Compare'
 import { Explorer } from './ui/Explorer'
@@ -12,10 +13,11 @@ import { readChoices, sectionLink, type Choices, type FilterChoice, type Section
 
 export function App() {
   const now = useNow()
-  const [start] = useState(() => readChoices(location.search))
+  const car = useCar()
+  const [start] = useState(() => readChoices(car, location.search))
   const [basis, setBasis] = useState<PriceBasis>(start.basis)
   const [filters, setFilters] = useState<FilterChoice>({ budget: start.budget, engines: start.engines, gearboxes: start.gearboxes })
-  const [picked, setPicked] = useState<Variant>(variantById(start.picked)!)
+  const [picked, setPicked] = useState<Variant>(variantById(car, start.picked)!)
   const [compare, setCompare] = useState<string[]>(start.compare)
   const [from, setFrom] = useState(start.from)
   const [to, setTo] = useState(start.to)
@@ -48,24 +50,23 @@ export function App() {
         <nav aria-label="Sections"><a href="#prices">Prices</a><a href="#compare">Compare</a><a href="#upgrade">Upgrade</a></nav>
       </header>
       <main>
-        <Hero />
-        <Offer now={now} />
+        <Hero basis={basis} />
+        {car.variants.some((v) => v.intro) && <Offer now={now} />}
         <Choose {...{ answers, setAnswers, basis, setBasis, offerOpen }} onCompare={compareThese} onShow={show} link={link('choose')} />
         <Explorer {...{ basis, setBasis, filters, setFilters, picked, setPicked, compare, toggleCompare, offerOpen }} onStepUp={stepUp} link={link('prices')} />
         <Compare ids={compare} setIds={setCompare} basis={basis} setBasis={setBasis} link={link('compare')} />
         <Upgrade {...{ from, to, setFrom, setTo, basis, setBasis }} link={link('upgrade')} />
       </main>
       <footer className="foot">
-        <p className="lead">Prices checked on 24 Dec 2026. On-road prices are estimates; confirm with a dealer. Renault has announced increases of up to 3.5% from January 2027.</p>
+        <p className="lead">{car.checked}</p>
         <div className="cols">
           <div>
             <h2>Sources</h2>
-            <ul>{SOURCES.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{name}</a></li>)}</ul>
+            <ul>{car.sources.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{name}</a></li>)}</ul>
           </div>
           <div>
             <h2>About this site</h2>
-            <p>This is an unofficial guide. It isn’t made, approved or sponsored by Renault. Renault and Duster are names that belong to their owner.</p>
-            <p>The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Renault colour. Small details may differ from the car you see at a dealer, so go by the feature lists. The parts you see inside are a simple diagram.</p>
+            {car.about.map((p) => <p key={p}>{p}</p>)}
           </div>
         </div>
       </footer>

@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { NO_ANSWERS, WANT_IDS, answered, choose, fuelOf, gearOf, silentOn, type Answers, type Want } from '../src/choose'
-import { VARIANTS, price, shortName, variantById, type PriceBasis } from '../src/data'
+import { NO_ANSWERS, answered, choose as chooseFor, gearOf, silentOn as silentFor, type Answers } from '../src/choose'
+import { DUSTER } from '../src/cars/duster'
+import { fuelOf, price, shortName, variantById as byId, type FeatureId, type PriceBasis, type Variant } from '../src/data'
+
+type Want = FeatureId
+const VARIANTS = DUSTER.variants, WANT_IDS = Object.keys(DUSTER.wants) as Want[]
+const choose = (a: Answers, b: PriceBasis) => chooseFor(DUSTER, a, b)
+const silentOn = (v: Variant, id: FeatureId) => silentFor(DUSTER, v, id)
+const variantById = (id: string) => byId(DUSTER, id)
 
 const ask = (o: Partial<Answers>, basis: PriceBasis = 'ex') => choose({ ...NO_ANSWERS, ...o }, basis)
 const names = (o: Partial<Answers>) => ask(o).matches.map((m) => shortName(m.v))
