@@ -29,14 +29,15 @@ export interface Dress {
   trim: Finish
   mirrors: Finish
   handles: Finish
-  frames: 'silver' | 'grey' | 'black'
+  frames: 'silver' | 'satin' | 'grey' | 'black'
 }
 type Finish = 'paint' | 'roof' | 'black'
 
 const DUSTER: Look = {
   folder: 'model/', front: -1.3285, rear: 1.3285, track: 0.785, hub: 0.35,
-  plates: { front: [-2.1712, 0.627], rear: [2.0712, 0.985, -0.122] },
-  wheels: ['tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_plain18'],
+  plates: { front: [-2.1752, 0.625], rear: [2.0835, 0.983, -0.332] },
+  wheels: ['tyre17', 'tyre18', 'wheel_steel17', 'wheel_alloy17', 'wheel_alloy18', 'wheel_facets18'],
+  own: { wheel_alloy17: 'alloy_dark', wheel_alloy18: 'steel_black', wheel_facets18: 'rim' },
   dress: (v) => {
     const plain = v.trim === 'authentic', hybrid = v.engine === 'hyb'
     const wheels = String(v.features.wheels)
@@ -44,9 +45,10 @@ const DUSTER: Look = {
       parts: { rails: !plain, fog_lamps: !!v.features.fogLamps, motor: hybrid, battery: hybrid, cable: hybrid },
       wheels: [
         wheels.startsWith('18') ? 'tyre18' : 'tyre17',
-        wheels.includes('steel') ? 'wheel_steel17' : wheels === '18-inch alloy' ? 'wheel_alloy18' : wheels === '18-inch' ? 'wheel_plain18' : 'wheel_alloy17',
+        // the hybrids wear the same 18-inch wheel with its outer faces cut bright
+        ...(wheels.includes('steel') ? ['wheel_steel17'] : wheels.startsWith('18') ? hybrid ? ['wheel_alloy18', 'wheel_facets18'] : ['wheel_alloy18'] : ['wheel_alloy17']),
       ],
-      trim: plain ? 'paint' : 'black', mirrors: 'roof', handles: 'paint', frames: plain ? 'black' : 'silver',
+      trim: 'roof', mirrors: 'roof', handles: 'paint', frames: plain ? 'black' : 'satin',
     }
   },
   plate: (v) => (v.engine === 'hyb' ? `${v.name.replace('Hybrid ', '')} HYBRID` : v.short).toUpperCase(),

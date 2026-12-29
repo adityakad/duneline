@@ -6,7 +6,7 @@ dimensions (4.34 m long, 1.81 m wide, 2.66 m wheelbase). The maker's logo is lef
 Metres. x runs front (-) to back (+), +y is the car's right, z is up, the ground is z = 0.
 """
 import numpy as np
-from sdf import (Curve, Table2D, box, box2, capsule, cut, fillet, polygon, rmax, rmin, rot, smoothstep)
+from sdf import (Curve, Table2D, box, box2, capsule, cut, fillet, polygon, rmax, rmin, rot, smoothstep, spline)
 
 AXLE_F, AXLE_R, WHEEL_Y, WHEEL_R = -1.3285, 1.3285, 0.785, 0.350
 HUB_Z = WHEEL_R
@@ -15,7 +15,7 @@ HUB_Z = WHEEL_R
 def table(points, radii, step=0.004):
     p = fillet(points, radii)
     lo, hi = p.min(0) - 0.6, p.max(0) + 0.6
-    return Table2D(lambda u, v: polygon(u, v, p), lo[0], hi[0], lo[1], hi[1], step)
+    return Table2D(lambda u, v: polygon(u, v, p), lo[0], hi[0], lo[1], hi[1], step, key=p)
 
 
 def sym(points):
@@ -25,41 +25,97 @@ def sym(points):
 
 # ---------- the outer skin ----------
 
-SIDE = fillet(
-    [(-2.00, 0.262), (-2.10, 0.335), (-2.145, 0.45), (-2.150, 0.70), (-2.108, 0.800), (-2.100, 0.930),
-     (-2.055, 0.990), (-1.774, 1.078), (-1.417, 1.124), (-0.945, 1.166), (-0.395, 1.512), (-0.150, 1.592),
-     (0.400, 1.632), (1.000, 1.624), (1.500, 1.594), (1.710, 1.560), (1.985, 1.236), (2.062, 1.180),
-     (2.090, 0.950), (2.098, 0.672), (2.150, 0.640), (2.160, 0.470), (2.090, 0.365), (1.800, 0.300)],
-    [0.04, 0.08, 0.10, 0.05, 0.03, 0.03, 0.05, 0.5, 0.8, 0.05, 0.30, 0.5, 1.2, 1.5, 1.0, 0.03, 0.05, 0.04,
-     0.2, 0.012, 0.03, 0.06, 0.06, 0.05])
-_side = Table2D(lambda u, v: polygon(u, v, SIDE), -2.7, 2.7, -0.2, 2.1, 0.0025)
+def _run(points, near=0.07):
+    """A long, even curve through measured points. Averaging over a few centimetres takes out the last millimetres of measuring error."""
+    c = spline(points, 0.01)
+    n = int(near / 0.01)
+    w = np.hanning(2 * n + 3)[1:-1]
+    w /= w.sum()
+    ends = np.concatenate([2 * c[0] - c[n:0:-1], c, 2 * c[-1] - c[-2:-n - 2:-1]])
+    c = np.stack([np.convolve(ends[:, a], w, 'valid') for a in (0, 1)], 1)
+    return c[::3] if len(c) % 3 == 1 else np.concatenate([c[::3], c[-1:]])
 
-_width = Curve([(0.0, 0.78), (0.30, 0.800), (0.42, 0.842), (0.60, 0.861), (0.80, 0.869), (0.95, 0.867),
-                (1.02, 0.856), (1.08, 0.829), (1.14, 0.800), (1.54, 0.640), (1.64, 0.585), (1.80, 0.52)],
-               blur=0.020)
+
+_NOSE = fillet(
+    [(-0.920, 0.288), (-1.200, 0.268), (-1.870, 0.262), (-1.992, 0.336), (-2.044, 0.366), (-2.118, 0.475), (-2.144, 0.655), (-2.120, 0.738), (-2.066, 0.803),
+     (-2.090, 0.890), (-2.069, 0.948), (-2.017, 0.978)],
+    [0, 0.1, 0.04, 0.05, 0.03, 0.06, 0.05, 0.03, 0.02, 0.05, 0.03, 0])
+_BONNET = _run([(-2.017, 0.978), (-1.947, 1.006), (-1.876, 1.033), (-1.771, 1.065), (-1.595, 1.093), (-1.419, 1.114), (-1.243, 1.127), (-1.102, 1.134), (-0.905, 1.140)])
+_ROOF = _run([(-0.905, 1.140), (-0.715, 1.286), (-0.538, 1.412), (-0.362, 1.503), (-0.186, 1.563), (-0.010, 1.598), (0.166, 1.619), (0.519, 1.632), (0.871, 1.632),
+              (1.224, 1.621), (1.478, 1.603), (1.690, 1.560)])
+_TAIL = fillet(
+    [(1.690, 1.560), (1.835, 1.410), (2.035, 1.212), (2.078, 1.161), (2.098, 1.020), (2.105, 0.921), (2.099, 0.738),
+     (2.092, 0.668), (2.120, 0.650), (2.160, 0.597), (2.153, 0.470), (2.081, 0.360), (1.835, 0.326), (1.700, 0.305), (0.900, 0.302)],
+    [0, 0.6, 0.06, 0.05, 0.3, 0.3, 0.3, 0.008, 0.02, 0.04, 0.03, 0.03, 0.1, 0.04, 0])
+SIDE = np.concatenate([_NOSE, _BONNET[1:], _ROOF[1:], _TAIL[1:]])
+_side = Table2D(lambda u, v: polygon(u, v, SIDE), -2.7, 2.7, -0.2, 2.1, 0.0025, key=SIDE)
+
+
+def _soften(t, z0, z1, cells):
+    """Blend the field's last hard steps away above z0, so long reflections run clean."""
+    w = np.exp(-0.5 * (np.arange(-3 * cells, 3 * cells + 1) / cells) ** 2)
+    w /= w.sum()
+    soft = t.t
+    for axis in (0, 1):
+        pad = [(0, 0), (0, 0)]
+        pad[axis] = (3 * cells, 3 * cells)
+        wide = np.pad(soft, pad, mode='edge')
+        soft = sum(k * np.take(wide, np.arange(soft.shape[axis]) + i, axis=axis) for i, k in enumerate(w))
+    z = t.v0 + np.arange(t.t.shape[1]) * t.step
+    on = smoothstep(z0, z1, z)[None, :]
+    t.t = (t.t * (1 - on) + soft * on).astype(np.float32)
+
+
+_soften(_side, 0.98, 1.03, 5)
+
+# creased below the waist, one even sweep above it
+_width = Curve([(0.0, 0.79), (0.30, 0.826), (0.36, 0.838), (0.465, 0.842), (0.600, 0.852), *map(tuple, _run(
+    [(0.812, 0.862), (0.887, 0.857), (0.996, 0.845), (1.060, 0.827), (1.127, 0.793), (1.224, 0.750), (1.409, 0.692), (1.540, 0.640), (1.640, 0.585), (1.80, 0.52)], 0.05))], blur=0.013)
+_shoulder = Curve([(0, 0), (0.45, 0.1), (0.62, 0.55), (0.80, 1), (0.99, 1), (1.09, 0.55), (1.18, 0), (2, 0)], blur=0.06)
 
 
 def half_width(x, z):
     w = _width(z)
     # hips over the wheels, starting along a slanted line in the doors
-    rear = smoothstep(0.52, 0.80, x + 0.55 * (z - 0.80)) * smoothstep(2.08, 1.80, x)
-    front = smoothstep(-0.70, -0.96, x - 0.25 * (z - 0.80))
-    band = smoothstep(1.130, 1.045, z) * smoothstep(0.36, 0.62, z)
-    w = w + (0.030 * rear + 0.024 * front) * band
-    # a shallow facet low on the doors
-    door = smoothstep(-0.88, -0.74, x) * smoothstep(0.92, 0.70, x)
-    w = w - door * 0.013 * smoothstep(0.80, 0.66, z) * smoothstep(0.42, 0.52, z)
+    rear = smoothstep(0.62, 1.20, x + 0.75 * (z - 0.80))
+    front = smoothstep(-0.78, -1.10, x - 0.25 * (z - 0.80))
+    w = w + (0.027 * rear + 0.021 * front) * _shoulder(z)
+    # the body narrows towards both ends, most of all at the waist
+    waist = 0.25 + 0.75 * smoothstep(0.55, 0.95, z)
+    w = w - 0.155 * _ease(x - 1.47, 0.05) * waist - 0.095 * _ease(-x - 1.58, 0.05) * waist
     up = smoothstep(1.05, 1.25, z)
-    return w - up * 0.040 * (np.abs(x - 0.45) / 1.35) ** 2.2
+    return w - up * (0.040 * (np.abs(x - 0.45) / 1.35) ** 2.2 + 0.060 * smoothstep(1.32, 1.75, x) - 0.035 * smoothstep(1.6, 2.0, x))
+
+
+def _ease(t, r):
+    """max(t, 0) with a soft start."""
+    return np.where(t < -r, 0, np.where(t > r, t, (t + r) ** 2 / (4 * r)))
+
+
+# How far the nose and tail fall back towards the corners, seen from above
+_nose_hi = Curve([(0, 0), (0.20, 0.004), (0.37, 0.016), (0.46, 0.036), (0.55, 0.072), (0.646, 0.119), (0.72, 0.172), (0.785, 0.242), (0.832, 0.345), (0.87, 0.50), (1.4, 2.6)], blur=0.03, smooth=True)
+_nose_lo = Curve([(0, 0), (0.25, 0.004), (0.45, 0.022), (0.60, 0.055), (0.66, 0.080), (0.729, 0.125), (0.774, 0.158), (0.831, 0.236), (0.865, 0.34), (1.4, 2.0)], blur=0.02, smooth=True)
+_tail_hi = Curve([(0, 0), (0.20, 0.003), (0.33, 0.012), (0.42, 0.028), (0.52, 0.047), (0.565, 0.066), (0.68, 0.122), (0.76, 0.160), (0.79, 0.185), (0.82, 0.27), (1.4, 2.4)], blur=0.02, smooth=True)
+_tail_lo = Curve([(0, 0), (0.30, 0.012), (0.50, 0.048), (0.68, 0.092), (0.74, 0.175), (0.80, 0.300), (0.83, 0.38), (1.4, 2.4)], blur=0.02, smooth=True)
+
+
+def _plan(x, ay, z):
+    """That fall-back at a point, and how steeply it grows sideways."""
+    n = smoothstep(-1.42, -1.72, x)
+    hi = smoothstep(0.775, 0.850, z)
+    t = smoothstep(1.35, 1.75, x)
+    low = smoothstep(0.700, 0.640, z)
+    k = 1 + 0.18 * smoothstep(1.15, 1.25, z)
+    # the windscreen curves as well, more at the top
+    s = (0.030 + 0.100 * smoothstep(1.20, 1.50, z)) * smoothstep(0.30, -0.45, x) * (1 - n)
+    back = -n * (hi * _nose_hi(ay) + (1 - hi) * _nose_lo(ay)) + t * k * ((1 - low) * _tail_hi(ay) + low * _tail_lo(ay)) - s * (ay / 0.9) ** 2.4
+    grow = n * (hi * _nose_hi.slope(ay) + (1 - hi) * _nose_lo.slope(ay)) + t * k * ((1 - low) * _tail_hi.slope(ay) + low * _tail_lo.slope(ay)) + s * 2.67 * (ay / 0.9) ** 1.4
+    return back, grow
 
 
 def flank(x, ay, z):
-    """The sides alone, with the nose and tail corners cut off at an angle."""
-    side = (ay - half_width(x, z)) / np.sqrt(1 + _width.slope(z) ** 2)
-    low = smoothstep(1.16, 1.02, z)
-    nose = -(x + 1.900) * 0.637 + (ay - 0.868) * 0.771 - (1 - low) * 0.3
-    tail = (x - 1.880) * 0.490 + (ay - 0.868) * 0.872 - (1 - low) * 0.3
-    return rmax(rmax(side, nose, 0.045), tail, 0.050)
+    """The sides alone."""
+    return (ay - half_width(x, z)) / np.sqrt(1 + _width.slope(z) ** 2)
 
 
 def _bonnet_relief(x, ay):
@@ -77,54 +133,65 @@ def _bonnet_relief(x, ay):
 def skin(x, y, z):
     ay = np.abs(y)
     t = ay / 0.9
-    front, back = smoothstep(0.30, -0.45, x), smoothstep(0.95, 1.65, x)
     high = smoothstep(1.05, 1.22, z)
-    xe = x - (0.045 + 0.075 * high) * t ** 2.4 * front + (0.040 + 0.030 * high) * t ** 2.4 * back
-    ze = z + smoothstep(0.86, 1.0, z) * 0.040 * t ** 2.2
+    back, grow = _plan(x, ay, z)
+    xe = x + back
+    ze = z + smoothstep(0.86, 1.0, z) * (0.040 + 0.035 * smoothstep(1.30, 1.50, z)) * t ** 2.2
     ze = ze - _bonnet_relief(x, ay)
-    side = flank(x, ay, z)
-    r = 0.030 + 0.018 * smoothstep(-1.75, -2.0, x) * smoothstep(0.95, 1.05, z) + 0.012 * high
-    return rmax(_side(xe, ze), side, r)
+    e = 0.004
+    lean = grow * (_side(xe + e, ze) - _side(xe - e, ze)) / (2 * e)
+    s = _side(xe, ze) / np.sqrt(1 + lean ** 2)
+    r = 0.022 + 0.014 * high + 0.012 * smoothstep(1.30, 1.50, z)
+    return rmax(s, flank(x, ay, z), r)
 
 
 # ---------- regions, seen straight on ----------
 
-_dlo = table([(1.285, 1.536), (0.215, 1.549), (-0.144, 1.510), (-0.375, 1.402), (-0.600, 1.244), (-0.800, 1.106),
-              (0.160, 1.118), (0.850, 1.142), (1.060, 1.205), (1.405, 1.322)],
-             [0.05, 0.6, 0.25, 0.4, 0.6, 0.012, 0.5, 0.25, 0.10, 0.03])
-_win_f = table([(0.150, 1.512), (-0.135, 1.480), (-0.365, 1.370), (-0.600, 1.200), (-0.672, 1.136), (0.118, 1.148)],
-               [0.03, 0.2, 0.4, 0.5, 0.02, 0.025])
-_win_r = table([(0.335, 1.518), (0.868, 1.513), (0.938, 1.232), (0.835, 1.176), (0.318, 1.152)],
-               [0.03, 0.03, 0.05, 0.08, 0.03])
-_win_q = table([(1.262, 1.508), (1.052, 1.510), (1.098, 1.262), (1.368, 1.348)], [0.03, 0.02, 0.03, 0.03])
-_screen = table(sym([(0.590, 1.540), (0.725, 1.165)]), 0.05)
-_rear_glass = table(sym([(0.500, 1.505), (0.585, 1.252)]), 0.045)
-_gate = table(sym([(0.560, 1.90), (0.560, 1.560), (0.655, 1.215), (0.668, 1.140), (0.655, 0.676)]),
-              [0, 0.05, 0.04, 0.03, 0.03, 0.03, 0.03, 0.04, 0.05, 0])
+_dlo = table([(-0.800, 1.112), (-0.620, 1.262), (-0.450, 1.366), (-0.300, 1.440), (-0.150, 1.494), (0.000, 1.525), (0.150, 1.541),
+              (0.300, 1.549), (0.600, 1.548), (0.950, 1.543), (1.245, 1.528), (1.420, 1.352), (1.408, 1.330), (1.140, 1.230),
+              (0.930, 1.160), (0.500, 1.141), (0.150, 1.126), (-0.250, 1.106), (-0.600, 1.094)],
+             [0.010, 0.6, 0.6, 0.5, 0.5, 0.6, 1, 1, 1, 1, 0.035, 0.02, 0.02, 0.3, 0.25, 1, 1, 1, 0.08])
+_win_f = table([(-0.690, 1.150), (-0.600, 1.236), (-0.450, 1.340), (-0.300, 1.417), (-0.150, 1.473), (0.020, 1.507), (0.186, 1.520), (0.096, 1.150)],
+               [0.02, 0.5, 0.6, 0.5, 0.5, 0.4, 0.025, 0.02])
+_win_r = table([(0.362, 1.528), (0.880, 1.522), (0.958, 1.350), (0.945, 1.205), (0.820, 1.166), (0.302, 1.151)],
+               [0.02, 0.03, 0.06, 0.03, 0.10, 0.02])
+_win_q = table([(1.040, 1.505), (1.236, 1.497), (1.382, 1.350), (1.170, 1.268)], [0.03, 0.04, 0.03, 0.03])
+_screen = table(sym([(0.575, 1.556), (0.730, 1.172)]), 0.05)
+_rear_glass = table(sym([(0.470, 1.468), (0.520, 1.236)]), 0.05)
+_gate = table(sym([(0.555, 1.90), (0.555, 1.560), (0.590, 1.400), (0.575, 1.215), (0.560, 1.153), (0.579, 0.921), (0.549, 0.683), (0.548, 0.670)]),
+              [0, 0.03, 0.2, 0.05, 0.03, 0.08, 0.02, 0, 0, 0.02, 0.08, 0.03, 0.05, 0.2, 0.03, 0])
 _roof_zone = table([(-0.965, 1.130), (0.90, 1.130), (1.235, 1.549), (1.70, 1.512), (1.90, 1.40), (1.95, 1.95), (-0.965, 1.95)], 0)
-_arch = {}
-for _name, _ax, _s in (('f', AXLE_F, -1), ('r', AXLE_R, 1)):
-    _outer = [(0.490, 0.10), (0.490, 0.360), (0.450, 0.590), (0.330, 0.775), (0.175, 0.852), (-0.165, 0.852),
-              (-0.320, 0.782), (-0.445, 0.600), (-0.500, 0.360), (-0.500, 0.10)]
-    _inner = [(0.372, 0.00), (0.372, 0.480), (0.290, 0.655), (0.175, 0.745), (-0.150, 0.745), (-0.275, 0.660),
-              (-0.365, 0.480), (-0.365, 0.00)]
-    _arch[_name] = (table([(_ax + _s * a, b) for a, b in _outer][::_s], 0.06),
-                    table([(_ax + _s * a, b) for a, b in _inner][::_s], 0.07))
-_frame_out = table(sym([(0.585, 0.766), (0.690, 0.430), (0.690, 0.358), (0.636, 0.288)]), 0.02)
-_frame_in = table(sym([(0.518, 0.690), (0.600, 0.468), (0.600, 0.402), (0.572, 0.362)]), 0.02)
-_slot_c = table([(-0.120, 0.748), (0.120, 0.748), (0.150, 0.712), (-0.150, 0.712)], 0.006, 0.002)
-_slot_s = table([(0.190, 0.748), (0.445, 0.748), (0.475, 0.712), (0.215, 0.712)], 0.006, 0.002)
-_under = table(sym([(0.690, 0.832), (0.640, 0.600)]), 0.01)
-_vent = table([(0.706, 0.722), (0.788, 0.734), (0.778, 0.620), (0.730, 0.556), (0.690, 0.558)], 0.012, 0.002)
-_tail_panel = table(sym([(0.700, 1.136), (0.700, 0.985), (0.530, 0.978), (0.455, 0.896)]), 0.012)
-_recess = table(sym([(0.535, 1.068), (0.590, 1.030), (0.505, 1.000), (0.435, 0.915)]), 0.01)
-_ring = table(sym([(0.240, 0.584), (0.320, 0.626), (0.635, 0.626), (0.715, 0.540), (0.650, 0.432)]), 0.012)
-_fin_line = fillet([(1.600, 1.590), (1.848, 1.552), (1.846, 1.505), (1.858, 1.440), (1.912, 1.350), (1.990, 1.246), (1.972, 1.226),
-              (1.918, 1.236), (1.790, 1.385), (1.690, 1.505)],
-                   [0.01, 0.01, 0.03, 0.06, 0.10, 0.008, 0.008, 0.01, 0.10, 0.06], 24)
-_badge = table([(-0.600, 0.985), (-0.893, 0.985), (-0.893, 0.862), (-0.700, 0.862), (-0.628, 0.895)], 0.010, 0.002)
-_rail_out = table([(-0.285, 1.560), (-0.020, 1.682), (0.500, 1.700), (1.070, 1.688), (1.400, 1.560)], [0, 0.10, 1.5, 0.12, 0], 0.003)
-_rail_in = table([(-0.010, 1.560), (0.085, 1.662), (0.500, 1.677), (1.000, 1.667), (1.140, 1.560)], [0, 0.04, 1.5, 0.04, 0], 0.003)
+_OUTER = {
+    'f': [(-1.823, 0.10), (-1.823, 0.540), (-1.795, 0.635), (-1.740, 0.712), (-1.650, 0.783), (-1.550, 0.840), (-1.460, 0.860), (-1.350, 0.866),
+          (-1.190, 0.862), (-1.090, 0.842), (-1.000, 0.780), (-0.945, 0.716), (-0.895, 0.655), (-0.867, 0.600), (-0.853, 0.420), (-0.850, 0.10)],
+    'r': [(0.836, 0.10), (0.838, 0.470), (0.846, 0.570), (0.900, 0.667), (0.960, 0.737), (1.040, 0.806), (1.110, 0.845), (1.200, 0.863),
+          (1.350, 0.873), (1.480, 0.872), (1.570, 0.857), (1.650, 0.805), (1.720, 0.728), (1.785, 0.637), (1.808, 0.550), (1.810, 0.10)]}
+_INNER = {
+    'f': [(-1.752, -0.05), (-1.748, 0.530), (-1.705, 0.618), (-1.630, 0.692), (-1.550, 0.738), (-1.470, 0.760), (-1.350, 0.766),
+          (-1.200, 0.766), (-1.120, 0.745), (-1.045, 0.692), (-0.980, 0.620), (-0.938, 0.545), (-0.927, 0.400), (-0.925, -0.05)],
+    'r': [(0.932, -0.05), (0.935, 0.480), (0.972, 0.586), (1.030, 0.660), (1.100, 0.716), (1.190, 0.752), (1.300, 0.762), (1.470, 0.762),
+          (1.560, 0.742), (1.640, 0.682), (1.705, 0.608), (1.742, 0.530), (1.746, 0.400), (1.746, -0.05)]}
+_arch = {k: (table(_OUTER[k], 0.10), table(_INNER[k], 0.10)) for k in 'fr'}
+_frame_out = table([(0.122, 0.760), (0.158, 0.738), (0.208, 0.738), (0.240, 0.752), (0.565, 0.748), (0.625, 0.712), (0.700, 0.575), (0.720, 0.488), (0.714, 0.420), (0.672, 0.345),
+                    (-0.672, 0.345), (-0.714, 0.420), (-0.720, 0.488), (-0.700, 0.575), (-0.625, 0.712), (-0.565, 0.748), (-0.240, 0.752), (-0.208, 0.738), (-0.158, 0.738), (-0.122, 0.760)],
+                   [0.006, 0.006, 0.006, 0.006, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.006, 0.006, 0.006, 0.006], 0.003)
+_frame_in = table(sym([(0.500, 0.668), (0.530, 0.640), (0.602, 0.480), (0.612, 0.408), (0.590, 0.384), (0.480, 0.368)]), 0.012, 0.003)
+_slot_c = table([(-0.088, 0.748), (0.088, 0.748), (0.106, 0.716), (-0.106, 0.716)], 0.003, 0.002)
+_slot_s = table([(0.262, 0.739), (0.478, 0.735), (0.486, 0.703), (0.236, 0.707)], 0.003, 0.002)
+_under = table([(0.622, 0.830), (0.622, 0.797), (0.660, 0.774), (0.683, 0.738), (0.684, 0.650), (0.668, 0.572), (0.655, 0.480), (-0.655, 0.480), (-0.668, 0.572), (-0.684, 0.650), (-0.683, 0.738), (-0.660, 0.774), (-0.622, 0.797), (-0.622, 0.830)], 0.012)
+_vent = table([(0.763, 0.737), (0.829, 0.741), (0.832, 0.705), (0.815, 0.650), (0.785, 0.564), (0.768, 0.553), (0.727, 0.549), (0.757, 0.650)], 0.005, 0.002)
+_tail_panel = table(sym([(0.700, 1.162), (0.700, 0.914), (0.400, 0.917), (0.326, 0.880)]), 0.010)
+_recess = table(sym([(0.395, 1.102), (0.528, 1.102), (0.472, 1.048), (0.548, 0.930), (0.400, 0.930), (0.328, 0.893)]), 0.004)
+_ring = table(sym([(0.205, 0.611), (0.243, 0.645), (0.545, 0.645), (0.635, 0.602), (0.690, 0.540), (0.690, 0.487), (0.605, 0.445)]), 0.010, 0.003)
+_ring_in = table(sym([(0.196, 0.562), (0.248, 0.598), (0.553, 0.598), (0.622, 0.530), (0.605, 0.503)]), 0.008, 0.003)
+_fin_line = fillet([(1.622, 1.411), (1.773, 1.506), (1.768, 1.480), (1.755, 1.440), (1.756, 1.408), (1.768, 1.384), (1.802, 1.357), (1.863, 1.313), (1.957, 1.240), (1.952, 1.229), (1.860, 1.250), (1.764, 1.299)],
+                   [0.002, 0.003, 0.02, 0.03, 0.03, 0.03, 0.1, 0.3, 0.004, 0.006, 0.10, 0.2], 8)
+_spoiler_side = fillet([(1.420, 1.90), (1.420, 1.590), (1.434, 1.560), (1.474, 1.520), (1.545, 1.468), (1.622, 1.411), (1.773, 1.506), (2.10, 1.480), (2.10, 1.90)],
+                       [0, 0.05, 0.05, 0.10, 0.6, 0.002, 0.002, 0, 0], 8)
+_sill = table([(-0.785, 0.408), (-0.712, 0.440), (0.170, 0.453), (0.650, 0.464), (0.832, 0.458), (0.808, 0.412), (0.440, 0.405), (0.350, 0.420), (-0.730, 0.402)], 0.004, 0.003)
+_badge = table([(-0.599, 1.002), (-0.892, 0.995), (-0.892, 0.880), (-0.597, 0.889)], 0.008, 0.002)
+_rail_out = table([(-0.290, 1.560), (0.000, 1.655), (0.200, 1.666), (0.500, 1.671), (0.900, 1.668), (1.180, 1.654), (1.440, 1.560)], [0, 0.12, 1.5, 1.5, 1.5, 0.12, 0], 0.003)
+_rail_in = table([(0.075, 1.600), (0.110, 1.634), (0.500, 1.642), (1.040, 1.634), (1.115, 1.590), (1.115, 1.50), (0.075, 1.50)], [0, 0.012, 1.5, 0.012, 0, 0, 0], 0.003)
 
 
 def _fin(x, z):
@@ -161,7 +228,7 @@ def gate(x, y, z):
 
 
 def rear_glass(x, y, z):
-    return np.maximum(_rear_glass(y, z), 1.5 - x)
+    return np.maximum(_rear_glass(y, z), 1.6 - x)
 
 
 def sunroof(x, y, z, x0=-0.02, x1=1.12, hw=0.455):
@@ -169,19 +236,19 @@ def sunroof(x, y, z, x0=-0.02, x1=1.12, hw=0.455):
 
 
 def _lamp_low(x):
-    return np.maximum(0.814, 0.775 + (x + 1.900) * 0.82)
+    return np.maximum(0.803, 0.900 + (x + 1.733) * 0.84)
 
 
 def lamp_band(x, y, z):
     """Headlamps and grille: one dark band that wraps round the corners to a point."""
-    top = 0.957 + 0.010 * smoothstep(0.5, 0.8, np.abs(y))
-    return np.maximum(np.maximum(z - top, (_lamp_low(x) - z) * 0.85), x + 1.690)
+    top = 0.950 - 0.014 * smoothstep(0, 0.45, np.abs(y)) + 0.011 * smoothstep(0.55, 0.8, np.abs(y))
+    return np.maximum(np.maximum(z - top, (_lamp_low(x) - z) * 0.77), x + 1.720 + 0.12 * (0.948 - z))
 
 
 def bonnet(x, y, z):
     """The bonnet lid. Its edges are the shut lines."""
     ay = np.abs(y)
-    reach = np.interp(x, [-2.03, -1.95, -1.80, -1.40, -0.96], [0.640, 0.700, 0.742, 0.768, 0.778])
+    reach = np.interp(x, [-2.03, -1.95, -1.88, -1.79, -1.60, -1.30, -0.96], [0.625, 0.642, 0.650, 0.672, 0.712, 0.742, 0.765])
     return np.maximum(np.maximum(ay - reach, x + 0.80), 0.90 - z)
 
 
@@ -205,23 +272,30 @@ def vent(x, y, z):
 
 
 def tail_lamp_zone(x, y, z):
-    top = 1.136 - np.maximum(0, 2.00 - x) * 0.235
-    low = 0.932 + np.maximum(0, 2.00 - x) * 0.070
-    return np.maximum(np.maximum(z - top, low - z), np.maximum(1.672 - x, 0.680 - np.abs(y)))
+    ay = np.abs(y)
+    top = 1.063 + (x - 1.680) * 0.29
+    low = 0.978 - (x - 1.680) * 0.175
+    line = np.interp(z, [0.683, 0.921, 1.153, 1.20], [0.553, 0.583, 0.564, 0.555])
+    return np.maximum(np.maximum(z - top, low - z) * 0.96, np.maximum(1.680 + 0.04 * (1.06 - z) - x, line - ay))
+
+
+def _gate_line(z):
+    """Where the tailgate ends and the lamps begin."""
+    return np.interp(z, [0.683, 0.921, 1.153, 1.20], [0.555, 0.585, 0.566, 0.557])
 
 
 def tail_panel(x, y, z):
-    return np.maximum(_tail_panel(y, z), 1.85 - x)
+    return np.maximum(np.maximum(_tail_panel(y, z), 1.85 - x), np.abs(y) - _gate_line(z))
 
 
 def fog_pocket(x, y, z):
-    return np.maximum(box2(np.abs(y), z, (0.735, 0.445), (0.040, 0.030), 0.008), x + 1.60)
+    return np.maximum(box2(np.abs(y), z, (0.748, 0.408), (0.040, 0.031), 0.006), x + 1.60)
 
 
 def clad_region(x, y, z):
-    sill = np.maximum(z - 0.450, np.abs(x) - 1.35)
-    nose = np.maximum(z - 0.505, x + 1.70)
-    tail = np.maximum(z - 0.662, 1.70 - x)
+    sill = np.maximum(z - np.interp(x, [-0.80, -0.72, 0.17, 0.65, 0.84], [0.415, 0.448, 0.462, 0.473, 0.466]), np.abs(x) - 1.35)
+    nose = np.maximum(z - 0.491, x + 1.70)
+    tail = np.maximum((z - np.interp(x, [1.80, 1.99, 2.02], [0.560, 0.672, 0.674])) * 0.87, 1.70 - x)
     return np.minimum(np.minimum(sill, arch_out(x, z)), np.minimum(nose, tail))
 
 
@@ -240,14 +314,29 @@ def _hollow(x, y, z, depth):
     return np.maximum(np.maximum(s, 0.40 - z), np.maximum(-0.98 - x, x - 2.4))
 
 
+def arch_lip(x, z):
+    """A rolled edge round each wheel opening, with a shallow channel beside it."""
+    d = arch_in(x, z)
+    return 0.004 * smoothstep(0.022, 0.014, d) - 0.0035 * np.exp(-((d - 0.030) / 0.006) ** 2)
+
+
 def cladding(x, y, z):
-    arch = smoothstep(0.012, -0.030, arch_out(x, z))
-    grow = 0.007 + 0.016 * arch * smoothstep(1.95, 1.80, np.abs(x))
+    ay = np.abs(y)
+    # the arches stand proud, with a sloping face round their outer edge
+    d = arch_out(x, z)
+    ends = smoothstep(1.99, 1.84, np.abs(x))
+    grow = 0.006 + 0.019 * smoothstep(-0.002, -0.030, d) * ends
+    # the sill's insert stands out above a set-back foot
+    sill = np.abs(x) < 0.86
+    grow = grow + sill * (0.007 * smoothstep(0.003, -0.003, _sill(x, z)) - 0.012 * smoothstep(0.350, 0.342, z)) * smoothstep(-0.002, 0.004, d)
+    # behind: a flat step on top of the bumper, and a crease across its corners
+    back = smoothstep(1.86, 1.96, x)
+    grow = grow - back * 0.006 * smoothstep(0.532, 0.522, z) * smoothstep(0.66, 0.72, ay)
     s = np.maximum(skin(x, y, z) - grow, -_hollow(x, y, z, SKIN_T))
     s = np.maximum(s, -wells(x, y, z))
-    s = rmax(s, clad_region(x, y, z) + GAP, 0.008)
+    s = rmax(s, clad_region(x, y, z) + GAP, 0.005)
     s = cut(s, fog_pocket(x, y, z) - 0.001)
-    s = cut(s, np.maximum(np.maximum(_ring(y, z), 2.0 - x), -(skin(x, y, z) + 0.012)) - 0.001)
+    s = cut(s, np.maximum(np.maximum(_ring_in(y, z), 2.0 - x), -(skin(x, y, z) + 0.010)) - 0.001)
     return cut(s, frame_out(x, y, z) - 0.002)
 
 
@@ -274,39 +363,55 @@ def _layer(x, y, z, proud, depth):
     return np.maximum(s - proud, -(s + depth))
 
 
+_LENS = [table(p, 0.004, 0.002) for p in (
+    [(0.536, 0.867), (0.632, 0.867), (0.628, 0.812), (0.556, 0.809), (0.540, 0.822)],
+    [(0.662, 0.867), (0.742, 0.867), (0.722, 0.815), (0.664, 0.812), (0.652, 0.826)],
+    [(0.752, 0.867), (0.788, 0.867), (0.776, 0.818), (0.734, 0.816)])]
+
+
 def _modules(ay, z, grow=0.0):
-    """Three light units side by side in each headlamp."""
-    u, d = ay - 0.35 * (z - 0.868), 9.0
-    for a, b in ((0.500, 0.584), (0.602, 0.682), (0.700, 0.768)):
-        d = np.minimum(d, box2(u, z, ((a + b) / 2, 0.868), ((b - a) / 2 + grow, 0.026 + grow), 0.007))
-    return d
+    """The light units in each headlamp, wide by the grille and narrow at the corner."""
+    return np.minimum(np.minimum(_LENS[0](ay, z), _LENS[1](ay, z)), _LENS[2](ay, z)) - grow
 
 
 def lamp_panel(x, y, z):
-    """Dark backing of the band. The grille part sits deeper than the lamps, and each light unit has its own cup."""
+    """Dark backing of the band. The grille sits deeper than the lamps, and the light units have a trough of their own."""
     ay = np.abs(y)
-    sink = 0.005 + 0.020 * smoothstep(0.452, 0.436, ay)
-    sink = sink + 0.018 * smoothstep(0.003, -0.004, _modules(ay, z, 0.007)) * (x < -1.86)
-    return rmax(_layer(x, y, z, -sink, 0.060), lamp_band(x, y, z) - 0.008, 0.001)
+    sink = 0.005 + 0.024 * smoothstep(0.436, 0.424, ay)
+    row = np.maximum(np.maximum(z - 0.872, 0.440 - ay), x + 1.800)
+    sink = sink + 0.016 * smoothstep(0.004, -0.004, row)
+    return rmax(_layer(x, y, z, -sink, 0.062), lamp_band(x, y, z) - 0.008, 0.001)
 
 
 def grille_teeth(x, y, z):
-    """Three rows of six-sided blocks behind the name."""
+    """A band of six-sided plates that carries the name, over two rows of open cells with lipped sills."""
     ay = np.abs(y)
-    d = 1e9
-    for row, zc in enumerate((0.846, 0.886, 0.926)):
-        u, w = np.abs(np.mod(y + (0.038 if row % 2 else 0), 0.076) - 0.038), np.abs(z - zc)
-        d = np.minimum(d, np.maximum((u + 0.55 * w - 0.0350) * 0.876, w - 0.0145))
-    d = np.maximum(d, np.maximum(ay - 0.434, x + 1.90))
-    return rmax(_layer(x, y, z, -0.013, 0.030), d, 0.003)
+    side = ay - 0.436 + 0.32 * np.maximum(0, 0.905 - z)
+    pitch = 0.0655
+    k = np.abs(np.mod(y, 2 * pitch) - pitch)  # 0 between letters, pitch at a letter
+    w = np.abs(z - 0.906)
+    plate = np.maximum(0.872 - z, z - 0.946)
+    groove = np.abs(np.abs(k - pitch / 2) - 0.35 * np.maximum(0, w - 0.012)) - 0.0022
+    notch = np.maximum(np.maximum(0.930 - z, z - 0.940), np.abs(k) - 0.014)
+    face = rmax(_layer(x, y, z, -0.006, 0.040), np.maximum(plate, side), 0.003)
+    face = np.maximum(face, -np.maximum(np.minimum(groove, notch), -(skin(x, y, z) + 0.011)))
+    # the cells below: sloping posts and a lip along the foot of each row
+    d = 9.0
+    for row, zc in enumerate((0.8605, 0.8330)):
+        u = np.abs(np.mod(y + (pitch if row else 0), 2 * pitch) - pitch)
+        post = np.abs(u) - (0.010 + 0.75 * np.maximum(0, zc + 0.012 - z))
+        lip = np.abs(z - zc + 0.0125) - 0.0032
+        d = np.minimum(d, np.maximum(np.minimum(post, lip), np.abs(z - zc) - 0.0155))
+    cells = rmax(_layer(x, y, z, -0.012, 0.034), np.maximum(np.maximum(d, side), x + 1.90), 0.002)
+    return np.minimum(np.maximum(face, x + 1.90), cells)
 
 
 LETTERS = {
-    'D': [(0, 0, 0, 1), (0, 1, .78, 1), (.78, 1, 1, .76), (1, .76, 1, .24), (1, .24, .78, 0), (.78, 0, 0, 0)],
+    'D': [(0, 0, 0, 1), (0, 1, .80, 1), (.80, 1, 1, .70), (1, .70, 1, .30), (1, .30, .80, 0), (.80, 0, 0, 0)],
     'U': [(0, 1, 0, .22), (0, .22, .2, 0), (.2, 0, .8, 0), (.8, 0, 1, .22), (1, .22, 1, 1)],
     'S': [(1, 1, 0, 1), (0, 1, 0, .5), (0, .5, 1, .5), (1, .5, 1, 0), (1, 0, 0, 0)],
     'T': [(0, 1, 1, 1), (.5, 1, .5, 0)],
-    'E': [(1, 1, 0, 1), (0, 1, 0, 0), (0, .5, .9, .5), (0, 0, 1, 0)],
+    'E': [(1, 1, .18, 1), (.18, 1, 0, .8), (0, .8, 0, .2), (0, .2, .18, 0), (0, .5, 1, .5), (.18, 0, 1, 0)],
     'R': [(0, 0, 0, 1), (0, 1, 1, 1), (1, 1, 1, .5), (1, .5, 0, .5), (.45, .5, 1, 0)],
 }
 
@@ -327,76 +432,141 @@ def _word(u, z, centre_z, width, height, letter, stroke):
 
 def bumper_frame(x, y, z):
     """The big bracket round the lower grille, with three slots along its top edge."""
-    ring = cut(_frame_out(y, z), _frame_in(y, z), 0.006)
     ay = np.abs(y)
-    ring = cut(ring, np.minimum(_slot_c(y, z), _slot_s(ay, z)), 0.004)
+    d_in = _frame_in(y, z)
+    ring = cut(_frame_out(y, z), d_in, 0.004)
+    slots = np.minimum(_slot_c(y, z), _slot_s(ay, z))
     ring = np.maximum(ring, x + 1.80)
     proud = 0.024 - 0.012 * smoothstep(0.42, 0.30, z)
-    return rmax(_layer(x, y, z, proud, 0.040), ring + 0.001, 0.009)
+    # the face slopes back into the opening, and each slot has a raised brim
+    proud = proud - 0.012 * smoothstep(0.022, 0.004, d_in) + 0.005 * smoothstep(0.013, 0.008, slots) * (z > 0.69)
+    s = rmax(_layer(x, y, z, proud, 0.040), ring + 0.001, 0.007)
+    return np.maximum(s, -np.maximum(slots, -(skin(x, y, z) + 0.012)))
 
 
 def lower_grille(x, y, z):
-    """Dark mesh behind the bracket."""
+    """Behind the bracket: a ribbed panel for the number plate, over three rows of long cells."""
     ay = np.abs(y)
-    back = np.maximum(_layer(x, y, z, -0.030, 0.070), np.maximum(_frame_out(y, z) + 0.012, x + 1.80))
-    bars = 1e9
-    for zc in (0.388, 0.424, 0.460, 0.496, 0.532):
-        bars = np.minimum(bars, np.abs(z - zc) - 0.0055)
-    # slim crosses tie the blades together
-    u = np.abs(np.mod(y + 0.080, 0.160) - 0.080)
-    ties = np.maximum(np.abs(u - 0.62 * np.abs(z - 0.460)) * 0.85 - 0.0050, np.abs(z - 0.460) - 0.072)
-    lattice = np.maximum(np.minimum(bars, ties), z - 0.548)
-    plate = np.maximum(0.560 - z, z - 0.700)
-    face = np.maximum(np.minimum(lattice, plate), np.maximum(_frame_in(y, z) - 0.004, x + 1.80))
-    return np.minimum(back, np.maximum(_layer(x, y, z, -0.006, 0.034), face))
+    back = np.maximum(_layer(x, y, z, -0.034, 0.070), np.maximum(_frame_out(y, z) + 0.012, x + 1.80))
+    bars = 9.0
+    for zc, h in ((0.5450, 0.0058), (0.5090, 0.0034), (0.4840, 0.0055), (0.4500, 0.0034), (0.4260, 0.0055), (0.3960, 0.0034)):
+        bars = np.minimum(bars, np.abs(z - zc) - h)
+    # posts that splay out like the legs of an A
+    ties = 9.0
+    for top, foot, shift in ((0.545, 0.500, 0.0), (0.484, 0.442, 0.018), (0.426, 0.385, 0.036)):
+        u = np.abs(np.mod(ay - shift + 0.105, 0.210) - 0.105)
+        leg = np.abs(u - 0.55 * np.maximum(0, top - z)) * 0.88 - 0.0052
+        ties = np.minimum(ties, np.maximum(leg, np.maximum(z - top - 0.004, foot - z)))
+    face = np.maximum(np.minimum(bars, ties), np.maximum(_frame_in(y, z) - 0.004, x + 1.80))
+    d = np.minimum(back, np.maximum(_layer(x, y, z, -0.006, 0.040), face))
+    ribs = 0.0022 * smoothstep(0.646, 0.643, z) * smoothstep(0.560, 0.563, z) * (0.5 + 0.5 * np.cos((z - 0.5605) * 2 * np.pi / 0.0104))
+    plate = np.maximum(np.maximum(0.556 - z, z - 0.700), np.maximum(_frame_in(y, z) - 0.004, x + 1.80))
+    return np.minimum(d, np.maximum(_layer(x, y, z, -0.006, 0.040) + ribs, plate))
 
 
 def vents(x, y, z):
-    """Upright slatted vents on the cut-off corners."""
-    v = np.maximum(_vent(np.abs(y), z), x + 1.70)
-    back = np.maximum(_layer(x, y, z, -0.022, 0.050), v - 0.010)
-    slats = np.abs(np.mod(z - 0.556, 0.030) - 0.015) - 0.0065
-    rim = cut(v - 0.006, v + 0.009)
-    face = np.maximum(_layer(x, y, z, -0.003, 0.026), np.minimum(np.maximum(slats, v + 0.001), rim))
+    """Upright vents on the corners: a slatted channel, with a smooth black blade outside it."""
+    ay = np.abs(y)
+    v = np.maximum(_vent(ay, z), x + 1.70)
+    split = ay - (0.800 - 0.23 * np.maximum(0, 0.700 - z))  # less than 0 in the channel
+    back = np.maximum(_layer(x, y, z, -0.030, 0.056), v - 0.010)
+    slats = np.maximum(np.abs(np.mod(z - 0.40 * (ay - 0.77) - 0.558, 0.0455) - 0.0228) - 0.0050, split)
+    rim = cut(v - 0.004, v + 0.0065)
+    post = np.abs(split - 0.003) - 0.0045
+    blade = np.maximum(-split, v)
+    face = np.maximum(_layer(x, y, z, -0.002, 0.030), np.maximum(np.minimum(np.minimum(slats, post), rim), v - 0.004))
+    face = np.minimum(face, np.maximum(_layer(x, y, z, -0.007, 0.030), blade))
     return np.minimum(back, face)
 
 
 def plate_front(x, y, z):
-    return rmax(box(x, y, z, (-2.166, 0, 0.627), (0.004, 0.250, 0.056), 0.003), np.abs(y) - 0.25, 0.002)
+    return rmax(box(x + 0.055 * (z - 0.625), y, z, (-2.170, 0, 0.625), (0.004, 0.250, 0.060), 0.003), np.abs(y) - 0.25, 0.002)
 
 
 def plate_rear(x, y, z):
-    u, v = rot(x - 2.066, z - 0.985, 7)
-    return box(u, y, v, (0, 0, 0), (0.004, 0.250, 0.056), 0.003)
+    u, v = rot(x - 2.078, z - 0.981, 19)
+    return box(u, y, v, (0, 0, 0), (0.004, 0.250, 0.060), 0.003)
 
 
 # ---------- tail ----------
 
+def _lift(x, ay, z):
+    """The spoiler bows forward and down towards its ends."""
+    t = ay / 0.52
+    return x + 0.055 * t ** 2.4, z + 0.026 * t ** 2.2
+
+
+def _outside(x, ay, z):
+    return flank(x, ay, z) - 0.004
+
+
 def spoiler(x, y, z):
-    """Deep roof spoiler whose ends run down beside the glass, level with the body sides."""
+    """The roof runs on into a spoiler that wraps over the tailgate's corners."""
     ay = np.abs(y)
-    t = ay / 0.9
-    out = flank(x, ay, z) - 0.006
-    top = polygon_spoiler(x + 0.070 * t ** 2.4, z + 0.040 * t ** 2.2)
-    top = rmax(top, out, 0.010)
-    ends = rmax(_fin(x, z), rmax(out, 0.628 - ay + 0.10 * (1.40 - z), 0.010), 0.010)
-    return rmin(top, ends, 0.014)
+    u, w = _lift(x, ay, z)
+    # the lip has a shallow scoop in the middle
+    d = rmax(_spoiler_roof(u + 0.010 * smoothstep(0.30, 0.24, ay), w), flank(x, ay, z), 0.030)
+    k = smoothstep(1.430, 1.540, x)
+    return skin(x, y, z) * (1 - k) + d * k
+
+
+def spoiler_area(x, y, z):
+    ay = np.abs(y)
+    return np.maximum(polygon(x, z, _spoiler_side) + GAP / 2, x + 0.055 * (ay / 0.52) ** 2.4 - 1.8305)
+
+
+def fins(x, y, z):
+    """The black blades under the spoiler's ends, beside the glass, flush with the pillar."""
+    return flank(x, np.abs(y), z)
+
+
+def fins_area(x, y, z):
+    return np.maximum(_fin(x, z) + GAP / 2, 0.45 - np.abs(y))
+
+
+def spoiler_zone(x, y, z):
+    """Where the body gives way to the spoiler and its blades."""
+    return np.maximum(np.minimum(polygon(x, z, _spoiler_side), np.maximum(_fin(x, z), 0.45 - np.abs(y))), 1.0 - z)
+
+
+def under_spoiler(x, y, z):
+    """The black panel between the spoiler and the glass, which holds the high brake light."""
+    ay = np.abs(y)
+    u, w = _lift(x, ay, z)
+    d = np.maximum(_spoiler_under(u, w), ay - 0.500)
+    return np.maximum(d, _outside(x, ay, z) + 0.022)
 
 
 def stop_lamp(x, y, z):
-    """High brake light in the spoiler's edge."""
-    t = np.abs(y) / 0.9
-    return box(x + 0.070 * t ** 2.4, y, z + 0.040 * t ** 2.2, (1.842, 0, 1.546), (0.0035, 0.150, 0.0055), 0.002)
+    """High brake light under the spoiler."""
+    u, w = _lift(x, np.abs(y), z)
+    return box(u, y, w, (1.727, 0, 1.488), (0.006, 0.190, 0.0055), 0.002)
 
 
-polygon_spoiler = table([(1.590, 1.612), (1.700, 1.600), (1.842, 1.560), (1.838, 1.532), (1.715, 1.515), (1.590, 1.545)],
-                        [0.01, 0.05, 0.008, 0.008, 0.04, 0.01], 0.003)
+_spoiler_roof = table([(1.300, 1.618), (1.440, 1.607), (1.600, 1.590), (1.700, 1.571), (1.831, 1.546), (1.95, 1.522), (1.95, 1.20), (1.300, 1.20)], [0, 0.5, 0.8, 0.8, 0.8, 0, 0, 0], 0.003)
+_spoiler_under = table([(1.560, 1.560), (1.740, 1.527), (1.795, 1.527), (1.735, 1.500), (1.716, 1.486), (1.742, 1.448), (1.690, 1.440), (1.560, 1.500)], [0, 0, 0.01, 0.02, 0.01, 0.01, 0, 0], 0.003)
 
 
 def rear_frame(x, y, z):
-    """Bracket set into the rear bumper."""
-    ring = cut(_ring(y, z) - 0.004, _ring(y, z) + 0.038, 0.004)
-    return rmax(_layer(x, y, z, 0.020, 0.020), np.maximum(ring, 2.0 - x), 0.007)
+    """Bracket set into the rear bumper: a stepped brow, two legs and a sill."""
+    ring = cut(_ring(y, z), _ring_in(y, z), 0.003)
+    proud = 0.022 - 0.010 * smoothstep(0.012, 0.001, _ring_in(y, z)) - 0.012 * smoothstep(0.500, 0.480, z) * smoothstep(0.62, 0.56, np.abs(y))
+    return rmax(_layer(x, y, z, proud, 0.020), np.maximum(ring, 2.0 - x), 0.006)
+
+
+def rear_tread(x, y, z):
+    """Ribs along the top of the rear bumper, to stand on."""
+    band = np.maximum(np.maximum(z - 0.668, 0.6535 - z), np.abs(y) - 0.545)
+    ribs = np.abs(np.mod(y + 0.8 * (x - 2.10), 0.0140) - 0.0070) - 0.0036
+    return rmax(_layer(x, y, z, 0.0095, 0.004), np.maximum(np.maximum(band - 0.006, ribs), 2.05 - x), 0.0012)
+
+
+def bumper_ribs(x, y, z):
+    """The dark panel inside the rear bracket, with fine lines along its foot."""
+    lines = 0.0022 * smoothstep(0.546, 0.543, z) * (0.5 + 0.5 * np.cos((z - 0.505) * 2 * np.pi / 0.0104))
+    cap = np.abs(box2(y, z, (0.455, 0.540), (0.052, 0.036), 0.010)) - 0.0016
+    lines = lines + 0.003 * smoothstep(0.0012, -0.0012, cap)
+    return np.maximum(_layer(x, y, z, -0.004, 0.012) + lines, np.maximum(_ring_in(y, z) - 0.003, 2.0 - x))
 
 
 # ---------- sides and roof ----------
@@ -404,38 +574,42 @@ def rear_frame(x, y, z):
 def rails(x, y, z):
     ay = np.abs(y)
     prof = cut(_rail_out(x, z), _rail_in(x, z), 0.004)
-    yc = 0.606 - 0.30 * np.maximum(0, z - 1.62) - 0.020 * ((x - 0.55) / 0.8) ** 2
-    return rmax(prof, np.abs(ay - yc) - 0.019, 0.009)
+    yc = 0.600 - 0.30 * np.maximum(0, z - 1.60) - 0.030 * ((x - 0.55) / 0.8) ** 2
+    wide = 0.016 + 0.006 * smoothstep(1.665, 1.625, z)
+    return rmax(prof, np.abs(ay - yc) - wide, 0.007)
 
 
 def mirror(x, y, z):
     """Right door mirror. The left one is a reflection."""
-    u, v = rot(x + 0.600, y - 0.960, -10)
+    u, v = rot(x + 0.600, y - 0.932, -10)
     # a rounded pod that narrows towards its outer end, cut flat behind
-    c = 0.066 - 0.014 * smoothstep(-0.02, 0.11, v)
-    w = z - (1.180 - 0.10 * np.maximum(v, 0) ** 1.0 * 0.12)
-    r = (np.abs((u - 0.010) / 0.074) ** 2.7 + np.abs(v / 0.118) ** 2.7 + np.abs(w / c) ** 2.7) ** (1 / 2.7)
+    c = 0.074 - 0.014 * smoothstep(-0.02, 0.11, v)
+    w = z - (1.186 - 0.10 * np.maximum(v, 0) ** 1.0 * 0.12)
+    r = (np.abs((u - 0.002) / 0.086) ** 2.7 + np.abs(v / 0.102) ** 2.7 + np.abs(w / c) ** 2.7) ** (1 / 2.7)
     return rmax((r - 1) * 0.062, u - 0.050, 0.008)
 
 
 def mirror_lower(x, y, z):
-    foot = capsule(x, y, z, (-0.640, 0.800, 1.122), (-0.622, 0.905, 1.128), 0.022)
-    u, v = rot(x + 0.600, y - 0.960, -10)
-    base = box(u - 0.010, v, z, (0, 0, 1.128), (0.062, 0.100, 0.016), 0.014)
+    foot = capsule(x, y, z, (-0.640, 0.800, 1.122), (-0.622, 0.885, 1.128), 0.022)
+    u, v = rot(x + 0.600, y - 0.932, -10)
+    base = box(u - 0.010, v, z, (0, 0, 1.128), (0.074, 0.088, 0.018), 0.014)
     return rmin(foot, base, 0.02)
 
 
 def mirror_glass(x, y, z):
-    u, v = rot(x + 0.600, y - 0.960, -10)
-    return box(u, v, z, (0.0460, -0.004, 1.178), (0.0085, 0.092, 0.047), 0.003)
+    u, v = rot(x + 0.600, y - 0.932, -10)
+    return box(u, v, z, (0.0460, -0.004, 1.178), (0.0085, 0.078, 0.050), 0.003)
 
 
 def handles(x, y, z):
     ay = np.abs(y)
-    w = half_width(np.asarray(0.0), np.asarray(0.945))
-    bar = box(x, ay, z, (0.008, w + 0.021, 0.945), (0.112, 0.0085, 0.0125), 0.008)
-    feet = np.minimum(box(x, ay, z, (-0.090, w + 0.008, 0.945), (0.014, 0.018, 0.010), 0.006),
-                      box(x, ay, z, (0.106, w + 0.008, 0.945), (0.014, 0.018, 0.010), 0.006))
+    w = half_width(np.asarray(0.0), np.asarray(0.955))
+    u = x - 0.007
+    # a bar that is deep at the front and tapers to a point behind
+    half = 0.0165 - 0.050 * np.maximum(0, u) - 0.02 * np.maximum(0, -u - 0.06)
+    bar = box(x, ay, z, (0.007, w + 0.0165 - 0.9 * u ** 2, 0.955), (0.120, 0.0085, half), 0.0075)
+    feet = np.minimum(box(x, ay, z, (-0.098, w + 0.008, 0.955), (0.014, 0.018, 0.012), 0.006),
+                      box(x, ay, z, (0.106, w + 0.008, 0.955), (0.013, 0.018, 0.008), 0.006))
     return rmin(bar, feet, 0.006)
 
 
@@ -452,8 +626,8 @@ def wiper(x, y, z, y0):
 
 
 def rear_wiper(x, y, z):
-    return np.minimum(capsule(x, y, z, (1.968, 0.0, 1.262), (1.945, 0.26, 1.300), 0.008),
-                      box(x, y, z, (1.968, 0, 1.262), (0.016, 0.034, 0.016), 0.010))
+    return np.minimum(capsule(x, y, z, (2.008, -0.05, 1.262), (1.970, 0.28, 1.266), 0.008),
+                      box(x, y, z, (1.990, -0.05, 1.252), (0.012, 0.030, 0.016), 0.008))
 
 
 # ---------- cabin ----------
@@ -513,6 +687,16 @@ def steering(x, y, z):
                         box(u, y - 0.365, v, (0, 0, -0.110), (0.009, 0.018, 0.065), 0.008))
     col = capsule(x, y, z, (-0.515, 0.365, 0.960), (-0.680, 0.365, 0.890), 0.030)
     return np.minimum(rmin(rmin(ring, spokes, 0.012), hub, 0.015), col)
+
+
+def mudflaps(x, y, z):
+    """Flaps behind each wheel."""
+    ay = np.abs(y)
+    d = 9.0
+    for x0, foot in ((-0.915, 0.215), (1.752, 0.225)):
+        u = x - x0 - 0.10 * (0.36 - z)
+        d = np.minimum(d, rmax(np.abs(u) - 0.0045, np.maximum(np.abs(ay - 0.775) - 0.100 + 0.35 * np.maximum(0, 0.26 - z), np.maximum(foot - z, z - 0.42)), 0.003))
+    return d
 
 
 # ---------- drivetrain, simplified. Positions are schematic. ----------
@@ -590,17 +774,21 @@ def _fold(x, z, n, phase=0.0):
     return rho * np.cos(a), rho * np.sin(a)
 
 
+_steel_face = Curve([(0, 0.022), (0.066, 0.022), (0.074, 0.030), (0.095, 0.036), (0.125, 0.062), (0.146, 0.088), (0.156, 0.090), (0.170, 0.080), (0.192, 0.077), (0.214, 0.060), (0.24, 0.050)], blur=0.008)
+
+
 def wheel_steel17(x, y, z):
-    """Black pressed steel, with a ring of small holes."""
+    """Black pressed steel: a deep bowl, a raised edge and twenty small holes."""
     rim, rho = 0.222, np.hypot(x, z)
-    face_y = 0.040 + 0.026 * np.exp(-((rho - 0.150) / 0.026) ** 2) - 0.020 * smoothstep(0.10, 0.07, rho)
-    disc = np.maximum(np.abs(y - face_y) - 0.0055, rho - rim + 0.002)
+    disc = np.maximum((np.abs(y - _steel_face(rho)) - 0.0042) / np.sqrt(1 + _steel_face.slope(rho) ** 2), rho - rim + 0.002)
     u, v = _fold(x, z, 20)
-    disc = cut(disc, np.hypot((u - 0.168) / 1.0, v / 0.8) - 0.0135, 0.003)
-    hub = _ring2(rho, y, 0, 0.036, 0.046, 0.020, 0.010)
-    u, v = _fold(x, z, 5, np.pi / 2)
-    nuts = np.maximum(np.hypot(u - 0.055, v) - 0.0100, np.abs(y - 0.040) - 0.020)
-    return np.minimum(rmin(_barrel(rho, y, rim), disc, 0.008), np.minimum(rmin(hub, disc, 0.01), nuts))
+    disc = cut(disc, np.hypot(u - 0.180, v) - 0.0128, 0.003)
+    hub = _ring2(rho, y, 0, 0.035, 0.030, 0.012, 0.004)
+    a, b = _fold(x, z, 5, np.pi / 2 + np.pi)
+    lobes = np.maximum(np.hypot(np.maximum(a - 0.045, 0), b) - 0.026, np.abs(y - 0.026) - 0.006)
+    p, q = np.abs(a - 0.062), np.abs(b)
+    nuts = np.maximum(np.maximum(p, p * 0.5 + q * 0.866) - 0.0115, np.abs(y - 0.034) - 0.016)
+    return np.minimum(rmin(_barrel(rho, y, rim), disc, 0.006), np.minimum(rmin(hub, np.minimum(disc, lobes), 0.004), rmax(nuts, np.hypot(a - 0.062, b) - 0.0125, 0.003)))
 
 
 def _alloy(x, y, z, rim, spokes, dish=0.020, hub_r=0.048, bevel=0.011):
@@ -625,29 +813,65 @@ def _arm(u, v, a, b, ra, rb):
     return np.hypot(u - a[0] - t * dx, av - a[1] - t * dy) - (ra + (rb - ra) * t)
 
 
+_window17 = table(sym([(0.060, 0.250), (0.053, 0.210), (0.046, 0.122), (0.014, 0.080)]), 0.004, 0.001)
+_notch17 = table(sym([(0.062, 0.250), (0.005, 0.153)]), 0.003, 0.001)
+
+
 def wheel_alloy17(x, y, z):
-    """Five stout spokes that fork late."""
+    """Five broad spokes, each split at its tip by a small notch, with a fine groove down the middle."""
+    rim, rho = 0.222, np.hypot(x, z)
     u, v = _fold(x, z, 5, np.pi / 2)
-    stem = np.maximum(np.abs(v) - (0.036 - 0.03 * u), np.maximum(-u, u - 0.150))
-    arms = _arm(u, v, (0.128, 0.012), (0.212, 0.066), 0.0265, 0.0245)
-    return _alloy(x, y, z, 0.222, np.minimum(stem, arms))
+    a, b = _fold(x, z, 5, np.pi / 2 + np.pi / 5)
+    d = np.maximum(-_window17(b, a), -_notch17(v, u))
+    face = 0.090 - 0.018 * smoothstep(0.15, 0.03, rho)
+    s = np.maximum(np.maximum(np.abs(y - face + 0.021) - 0.021, rho - rim + 0.006), d - 0.007)
+    s = np.maximum(s, (d + y - face) * 0.7071)
+    groove = 0.0040 * smoothstep(0.0036, 0.0018, np.abs(v)) * smoothstep(0.036, 0.040, u)
+    s = np.maximum(s, y - face + groove)
+    s = rmin(s, _ring2(rho, y, 0, 0.030, face - 0.016, 0.018, 0.003), 0.003)
+    s = np.maximum(s, -np.maximum(np.hypot(a - 0.054, b) - 0.0118, face - 0.018 - y))
+    return np.minimum(_barrel(rho, y, rim), s)
+
+
+_window18 = table(sym([(0.034, 0.207), (0.047, 0.128), (0.018, 0.080)]), 0.004, 0.001)
+_notch18 = table(sym([(0.109, 0.250), (0.006, 0.155)]), 0.003, 0.001)
+
+
+def _face18(x, z):
+    """Seen straight on: five spokes that fork, and join again in a thin band outside each window. Negative on the metal."""
+    u, v = _fold(x, z, 5, np.pi / 2)
+    a, b = _fold(x, z, 5, np.pi / 2 + np.pi / 5)
+    return np.maximum(-_window18(b, a), -_notch18(v, u)), u, v, a, b
+
+
+def _dish18(rho):
+    return 0.088 - 0.020 * smoothstep(0.16, 0.03, rho)
 
 
 def wheel_alloy18(x, y, z):
-    """Five faceted forks whose arms nearly meet at the rim."""
-    u, v = _fold(x, z, 5, np.pi / 2)
-    stem = np.maximum(np.abs(v) - (0.0400 - 0.03 * u), np.maximum(-u, u - 0.140))
-    arms = _arm(u, v, (0.122, 0.014), (0.226, 0.090), 0.0310, 0.0265)
-    spokes = np.minimum(stem, arms)
-    groove = np.maximum(np.abs(v) - 0.0042, np.maximum(np.maximum(0.070 - u, u - 0.158), 0.078 - y))
-    return np.maximum(_alloy(x, y, z, 0.236, spokes, dish=0.026, bevel=0.015), -groove)
+    """Five flat, broad spokes. Each one forks, and the arms of neighbours frame a house-shaped window."""
+    rim, rho = 0.236, np.hypot(x, z)
+    d, u, v, a, b = _face18(x, z)
+    face = _dish18(rho)
+    slab = np.maximum(np.abs(y - face + 0.021) - 0.021, rho - rim + 0.010)
+    s = np.maximum(slab, d - 0.008)
+    # the metal slopes away towards each opening
+    s = np.maximum(s, (d + y - face) * 0.7071)
+    # a shallow channel runs out along the middle of each spoke
+    trough = 0.0045 * smoothstep(0.0100, 0.0065, np.abs(v)) * smoothstep(0.044, 0.050, u) * smoothstep(0.156, 0.150, u)
+    s = np.maximum(s, y - face + trough)
+    s = rmin(s, _ring2(rho, y, 0, 0.034, face - 0.016, 0.019, 0.003), 0.003)
+    s = np.maximum(s, -np.maximum(np.hypot(a - 0.054, b) - 0.0118, face - 0.018 - y))
+    return np.minimum(_barrel(rho, y, rim), s)
 
 
-def wheel_plain18(x, y, z):
-    """The 18-inch wheel shown on hybrids: ten plain straight spokes, since no design is listed."""
-    u, v = _fold(x, z, 10, np.pi / 2)
-    spokes = np.maximum(np.abs(v) - (0.0125 + 0.045 * np.clip(np.hypot(x, z) - 0.03, 0, 1)), -u)
-    return _alloy(x, y, z, 0.236, spokes, dish=0.014, hub_r=0.052, bevel=0.006)
+def wheel_facets18(x, y, z):
+    """The hybrid's wheel is the same casting, with the outer faces cut bright."""
+    rho = np.hypot(x, z)
+    d, u, v, _, _ = _face18(x, z)
+    face = _dish18(rho)
+    flat = np.maximum(np.maximum(d + 0.0008, rho - 0.2255), 0.150 - 0.51 * np.abs(v) - u)
+    return np.maximum(flat, np.maximum(y - face - 0.0010, face - 0.004 - y))
 
 
 def brake(x, y, z):
@@ -677,7 +901,7 @@ def paint_area(x, y, z):
     d = np.full(np.broadcast(x, y, z).shape, -1.0)
     d = _less(d, wells(x, y, z))
     for cutter in (clad_region, glasshouse, windscreen, gate, sunroof, lamp_band, under_band, frame_out, vent,
-                   tail_lamp_zone, tail_panel, cowl):
+                   tail_lamp_zone, tail_panel, cowl, spoiler_zone):
         d = _less(d, cutter(x, y, z) - GAP)
     return d
 
@@ -723,7 +947,8 @@ def sunroof_rear_area(x, y, z):
 
 
 def _rear_surround(x, y, z):
-    return np.maximum(np.maximum(_rear_glass(y, z) - 0.062, 1.225 - z), 1.5 - x)
+    foot = 1.206 + 0.24 * np.maximum(0, np.abs(y) - 0.46)
+    return np.maximum(np.maximum(np.abs(y) - 0.700, foot - z), 1.5 - x)
 
 
 def gate_area(x, y, z):
@@ -750,12 +975,21 @@ def gate_recess_area(x, y, z):
     return _recess_area(x, y, z) - 0.008
 
 
+_drl = table([(0.452, 0.9235), (0.785, 0.9260), (0.776, 0.9140), (0.724, 0.9140), (0.721, 0.9110), (0.548, 0.9080), (0.522, 0.8890), (0.472, 0.8890)], 0.002, 0.001)
+
+
 def drl_area(x, y, z):
-    """Slim eyebrow strip, thicker at its inner end."""
+    """The eyebrow light: a thin line that thickens beside the grille."""
+    return np.maximum(_drl(np.abs(y), z), x + 1.800)
+
+
+def lamp_trim_area(x, y, z):
+    """The bright ledge between the eyebrow and the light units, and three short dashes at the corner."""
     ay = np.abs(y)
-    top = 0.950 + 0.010 * smoothstep(0.5, 0.8, ay)
-    thick = 0.0125 + 0.021 * smoothstep(0.560, 0.520, ay)
-    return np.maximum(np.maximum(z - top, top - thick - z), np.maximum(0.462 - ay, x + 1.800))
+    ledge = np.maximum(np.maximum(z - 0.886, 0.8755 - z), np.maximum(0.452 - ay, ay - 0.790))
+    dash = np.minimum(np.minimum(np.abs(z - 0.888), np.abs(z - 0.872)), np.abs(z - 0.856)) - 0.0032
+    dash = np.maximum(dash, np.maximum(0.800 - ay, x + 1.775 + 0.5 * (0.888 - z)))
+    return np.minimum(ledge, dash)
 
 
 def cells_area(x, y, z):
@@ -765,15 +999,15 @@ def cells_area(x, y, z):
 
 def lamp_cover_area(x, y, z):
     """Clear cover over each headlamp."""
-    return np.maximum(lamp_band(x, y, z) + 0.001, 0.456 - np.abs(y))
+    return np.maximum(lamp_band(x, y, z) + 0.001, 0.442 - 0.30 * np.maximum(0, 0.905 - z) - np.abs(y))
 
 
 def name_front_area(x, y, z):
-    return np.maximum(_word(-y, z, 0.888, 0.80, 0.044, 0.074, 0.0100), x + 1.9)
+    return np.maximum(_word(-y, z, 0.906, 0.730, 0.040, 0.074, 0.0085), x + 1.9)
 
 
 def name_rear_area(x, y, z):
-    return np.maximum(_word(y, z, 0.835, 0.44, 0.030, 0.046, 0.0066), 1.9 - x)
+    return np.maximum(_word(y, z, 0.8335, 0.405, 0.031, 0.046, 0.0064), 1.9 - x)
 
 
 def under_area(x, y, z):
@@ -782,7 +1016,7 @@ def under_area(x, y, z):
 
 
 def fog_area(x, y, z):
-    return np.maximum(box2(np.abs(y), z, (0.735, 0.445), (0.034, 0.024), 0.007), x + 1.6)
+    return np.maximum(box2(np.abs(y), z, (0.742, 0.410), (0.028, 0.024), 0.004), x + 1.6)
 
 
 def fog_back_area(x, y, z):
@@ -790,31 +1024,46 @@ def fog_back_area(x, y, z):
 
 
 def light_bar_area(x, y, z):
-    return np.maximum(np.abs(z - 1.1115) - 0.0060, np.maximum(np.abs(y) - 0.640, 1.9 - x))
+    ay = np.abs(y)
+    top, low = 1.1455, 1.1335 - 0.0045 * (ay < 0.135)
+    d = np.maximum(np.maximum(z - top, low - z), np.maximum(0.062 - ay, ay - 0.553))
+    hook = np.maximum(np.maximum(z - top, 1.116 - z), np.maximum(0.538 + 0.4 * (1.128 - z) - ay, ay - 0.553))
+    return np.maximum(np.minimum(d, hook), 1.9 - x)
 
 
 def tail_housing_area(x, y, z):
     return tail_lamp_zone(x, y, z) - 0.008
 
 
+_hook_top = table([(0.592, 1.137), (0.768, 1.080), (0.768, 1.066), (0.715, 1.066), (0.692, 1.083), (0.616, 1.110), (0.612, 1.098), (0.592, 1.102)], 0.0015, 0.001)
+_hook_low = table([(0.594, 0.936), (0.772, 0.988), (0.772, 1.001), (0.715, 1.001), (0.692, 0.985), (0.619, 0.962), (0.614, 0.973), (0.594, 0.971)], 0.0015, 0.001)
+_heart = table([(0.688, 1.0335), (0.704, 1.055), (0.768, 1.055), (0.768, 1.012), (0.704, 1.012)], 0.002, 0.001)
+
+
 def tail_lamp_area(x, y, z):
-    """Two red strokes that close in towards the side, like a wedge."""
+    """Two red hooks that close in towards the side, with a six-sided block between them."""
     ay = np.abs(y)
-    out = np.maximum(0, 2.00 - x)
-    run = np.clip((ay - 0.69) / 0.16, 0, 1)
-    top, low = 1.106 - 0.030 * run - out * 0.20, 0.962 + 0.018 * run + out * 0.16
-    bars = np.minimum(np.abs(z - top) - 0.0110, np.abs(z - low) - 0.0110)
-    stub = np.maximum(np.abs(ay - 0.702) - 0.010, np.minimum(np.abs(z - 1.090), np.abs(z - 0.978)) - 0.024)
-    return np.maximum(np.minimum(bars, stub), np.maximum(1.875 - x, 0.692 - ay))
+    return np.maximum(np.minimum(np.minimum(_hook_top(ay, z), _hook_low(ay, z)), _heart(ay, z)), 1.80 - x)
+
+
+_whites = table([(0.594, 1.053), (0.674, 1.053), (0.684, 1.037), (0.594, 1.037)], 0.0015, 0.001)
 
 
 def tail_white_area(x, y, z):
-    d = np.minimum(np.minimum(np.abs(z - 0.988), np.abs(z - 1.008)), np.abs(z - 1.028)) - 0.0042
-    return np.maximum(d, np.maximum(np.maximum(1.705 - x, x - 1.840), 0.6 - np.abs(y)))
+    """Two arrow-ended blocks inside the red, three dashes along the side, and the lights by the number plate."""
+    ay = np.abs(y)
+    arrows = np.maximum(np.minimum(_whites(ay, z), _whites(ay, 2.067 - z)), 1.90 - x)
+    d = 9.0
+    for zc, a in ((1.0460, 1.730), (1.0300, 1.755), (1.0140, 1.790)):
+        d = np.minimum(d, np.maximum(np.abs(z - zc) - 0.0032, np.maximum(a - 1.5 * (z - zc) - x, x - 1.895)))
+    d = np.maximum(d, 0.70 - ay)
+    line = np.maximum(np.abs(z - 1.1160) - 0.0036 - 0.0025 * (ay < 0.135), np.maximum(0.062 - ay, ay - 0.530 + 1.2 * (z - 1.116)))
+    lamps = np.maximum(np.abs(z - 1.0765) - 0.0062, np.abs(ay - 0.400) - 0.046 + 1.1 * (z - 1.0765))
+    return np.minimum(np.minimum(arrows, d), np.maximum(np.minimum(line, lamps), 1.90 - x))
 
 
 def reflector_area(x, y, z):
-    return np.maximum(box2(np.abs(y), z, (0.62, 0.385), (0.060, 0.013), 0.004), 1.9 - x)
+    return np.maximum(box2(np.abs(y), z, (0.497, 0.421), (0.046, 0.0145), 0.002), 1.9 - x)
 
 
 def badge_area(x, y, z):
@@ -825,23 +1074,42 @@ def cup_area(x, y, z):
     return np.maximum(np.hypot((x - 0.008) / 1.35, z - 0.945) - 0.036, 0.5 - np.abs(y))
 
 
+_grip = table([(0.998, 1.345), (1.040, 1.345), (1.050, 1.236), (0.974, 1.207)], 0.004, 0.002)
+_pocket = table([(0.996, 1.347), (1.050, 1.347), (1.112, 1.252), (1.108, 1.244), (0.970, 1.203)], 0.004, 0.002)
+
+
 def door_grips(x, y, z):
-    """Hidden rear door handles, up by the quarter window."""
-    w = half_width(np.asarray(1.02), np.asarray(1.29))
-    return box(x + 0.25 * (z - 1.29), np.abs(y), z, (1.022, w + 0.002, 1.290), (0.024, 0.014, 0.068), 0.010)
+    """Hidden rear door handles, up by the quarter window: a flat pull beside a dark pocket."""
+    pull = np.maximum(_grip(x, z), np.maximum(skin(x, y, z) - 0.001, -(skin(x, y, z) + 0.012)))
+    return np.maximum(pull, 0.4 - np.abs(y))
+
+
+def grip_pocket_area(x, y, z):
+    return np.maximum(_pocket(x, z), 0.4 - np.abs(y))
+
+
+def gate_dip(x, y, z):
+    """How deep the number plate's recess is: most under its brow."""
+    return -(0.016 + 0.034 * smoothstep(0.930, 1.050, z)) * smoothstep(0.003, -0.012, _recess(y, z)) - 0.002
+
+
+def tail_facets(x, y, z):
+    """The lamp's upper and lower thirds fold inwards."""
+    c, h = 1.026, np.interp(x, [1.68, 1.90, 2.02], [0.045, 0.042, 0.085])
+    return -0.003 - 0.35 * np.clip(np.abs(z - c) - h, 0, 0.05) * smoothstep(1.67, 1.76, x)
 
 
 # ---------- panel seams: thin dark ribbons laid on the skin ----------
 # view: which way the line is projected on to the body. 'side' lines are drawn on both sides.
 
 SEAMS = [
-    ('side', [(-0.896, 1.100), (-0.898, 0.870), (-0.884, 0.660), (-0.850, 0.458)], 'both'),
-    ('side', [(0.172, 1.116), (0.172, 0.458)], 'both'),
-    ('side', [(1.072, 1.208), (1.140, 1.140), (1.178, 1.040), (1.184, 0.860)], 'both'),
-    ('side', [(1.270, 0.898), (1.502, 0.898), (1.515, 0.911), (1.515, 1.023), (1.502, 1.036), (1.270, 1.036),
-              (1.257, 1.023), (1.257, 0.911), (1.270, 0.898)], 'right'),
-    ('side', [(1.412, 1.334), (1.600, 1.338), (1.800, 1.340)], 'both'),
-    ('side', [(-1.790, 0.872), (-1.765, 0.800), (-1.720, 0.690)], 'both'),
+    ('side', [(-0.790, 1.121), (-0.830, 1.084), (-0.868, 1.046), (-0.890, 1.012), (-0.896, 0.980), (-0.896, 0.655), (-0.867, 0.600), (-0.853, 0.420), (-0.850, 0.355)], 'both'),
+    ('side', [(0.203, 1.140), (0.181, 1.000), (0.171, 0.850), (0.165, 0.650), (0.165, 0.500), (0.172, 0.365)], 'both'),
+    ('side', [(1.136, 1.240), (1.160, 1.195), (1.182, 1.150), (1.196, 1.105), (1.200, 1.050), (1.198, 0.850), (1.186, 0.805), (1.165, 0.745)], 'both'),
+    ('side', [(1.292, 0.912), (1.488, 0.917), (1.507, 0.925), (1.516, 0.944), (1.516, 1.020), (1.507, 1.042), (1.488, 1.050), (1.292, 1.043),
+              (1.271, 1.035), (1.263, 1.014), (1.263, 0.942), (1.272, 0.920), (1.292, 0.912)], 'right'),
+    ('side', [(1.412, 1.322), (1.560, 1.325), (1.720, 1.328)], 'both', 0.0024),
+    ('side', [(-1.733, 0.893), (-1.700, 0.855), (-1.655, 0.800)], 'both'),
 ]
 
 
