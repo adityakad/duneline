@@ -1,12 +1,12 @@
 # Duneline
 
-An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. It covers the Renault Duster (14 variants) and the Maruti Victoris (21 variants), each with a 3D car you can turn, open up and see through. More cars are added one at a time.
+An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. It covers the Renault Duster (14 variants), the Maruti Victoris (21) and the Tata Sierra (36). The Duster and Victoris each have a 3D car you can turn, open up and see through; the Sierra's comes next. More cars are added one at a time.
 
 **Live site: https://adityakad.github.io/duneline/**
 
 ![The Duster driving across dunes at dusk, under the headline "Which Duster?"](docs/desktop.jpg)
 
-This project isn't made, approved or sponsored by Renault or Maruti Suzuki. It uses none of their logos, photos or model files.
+This project isn't made, approved or sponsored by Renault, Maruti Suzuki or Tata Motors. It uses none of their logos, photos or model files.
 
 ## What it does
 
@@ -19,7 +19,7 @@ This project isn't made, approved or sponsored by Renault or Maruti Suzuki. It u
 - **Shareable links.** The address remembers the variants, filters and price type. A share button on each section opens the phone's share menu, or copies the link on a computer.
 - **Countdown** for the hybrid introductory price. It disappears at 23:59 IST on 31 December 2026.
 
-Anything the sources don't mention says "Not listed". It never says "No" unless a source does. Where sources contradict each other it says "Sources differ"; for the Victoris, [the dealer checklist](docs/victoris-dealer-checklist.md) holds both sides.
+Anything the sources don't mention says "Not listed". It never says "No" unless a source does. Where sources contradict each other it says "Sources differ"; the dealer checklists for the [Victoris](docs/victoris-dealer-checklist.md) and [Sierra](docs/sierra-dealer-checklist.md) hold both sides.
 
 ## Run it
 

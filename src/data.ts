@@ -1,6 +1,7 @@
 // Reading and comparing variants, whichever car they belong to. The facts are in src/cars/.
 import { DUSTER, DUSTER_ENGINES } from './cars/duster'
 import { VICTORIS, VICTORIS_ENGINES } from './cars/victoris'
+import { SIERRA, SIERRA_ENGINES } from './cars/sierra'
 import {
   FEATURE_IDS, GEARBOXES,
   type CarInfo, type Engine, type EngineId, type FeatureId, type Fuel, type GearboxId, type PriceBasis, type Variant,
@@ -9,14 +10,16 @@ import {
 export * from './cars/types'
 
 /** Every car on the site, in the order they were added */
-export const CARS: CarInfo[] = [DUSTER, VICTORIS]
-export const ENGINES: Record<EngineId, Engine> = { ...DUSTER_ENGINES, ...VICTORIS_ENGINES }
+export const CARS: CarInfo[] = [DUSTER, VICTORIS, SIERRA]
+export const ENGINES: Record<EngineId, Engine> = { ...DUSTER_ENGINES, ...VICTORIS_ENGINES, ...SIERRA_ENGINES }
 
 export const variantById = (car: CarInfo, id: string) => car.variants.find((v) => v.id === id)
 /** A variant of any car on the site */
 export const findVariant = (id: string) => CARS.flatMap((c) => c.variants).find((v) => v.id === id)
 export const carOf = (v: Variant) => CARS.find((c) => variantById(c, v.id))!
 export const fuelOf = (v: Variant): Fuel => ENGINES[v.engine].fuel
+/** In Nm, or null where the sources give no figure */
+export const torqueOf = (v: Variant) => v.nm ?? ENGINES[v.engine].nm
 
 /** "1.3 petrol, DCT" */
 export const drivetrain = (v: Variant) =>
@@ -90,8 +93,8 @@ export function upgrade(from: Variant, to: Variant, basis: PriceBasis): Upgrade 
     else if (a && !b) dropped.push({ id, ruledOut: to.ruledOut.includes(id) })
     else if (a && b && a !== b) changes.push({ id, from: featureText(from, id), to: featureText(to, id) })
   }
-  const nmA = ENGINES[from.engine].nm
-  const nmB = ENGINES[to.engine].nm
+  const nmA = torqueOf(from)
+  const nmB = torqueOf(to)
   return {
     diff: price(to, basis) - price(from, basis),
     gains,

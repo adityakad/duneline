@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
-  CARS, DISPUTED, ENGINES, FEATURES, FEATURE_IDS, GEARBOXES, GROUPS, NOT_LISTED, carOf, closest, featureText, findVariant, fullName, price, rupees, shortName,
+  CARS, DISPUTED, ENGINES, FEATURES, FEATURE_IDS, GEARBOXES, GROUPS, NOT_LISTED, carOf, closest, featureText, findVariant, fullName, price, rupees, shortName, torqueOf,
   type FeatureId, type PriceBasis, type Variant,
 } from '../data'
 import { BasisToggle, Rupees, VariantSelect } from './bits'
@@ -19,6 +19,8 @@ export function Compare({ offerOpen, ids, setIds, basis, setBasis, link }: { off
   const mixed = guests.length > 0
   const name = mixed ? fullName : shortName
   const title = (v: Variant) => mixed ? <><small>{carOf(v).name}</small> {shortName(v)}</> : shortName(v)
+  // no picture unless every car in it has its own model
+  const drawn = !!car.model && cars.every((v) => carOf(v).model)
   const cheapest = Math.min(...cars.map((v) => price(v, basis)))
 
   const groups = useMemo(() => {
@@ -35,10 +37,13 @@ export function Compare({ offerOpen, ids, setIds, basis, setBasis, link }: { off
         row('engine', 'Engine', (v) => ENGINES[v.engine].name),
         row('gearbox', 'Gearbox', (v) => GEARBOXES[v.gearbox]),
         row('power', 'Power', (v) => ENGINES[v.engine].power),
-        row('torque', 'Torque', (v) => (ENGINES[v.engine].nm ? `${ENGINES[v.engine].nm} Nm` : NOT_LISTED)),
+        row('torque', 'Torque', (v) => (torqueOf(v) ? `${torqueOf(v)} Nm` : NOT_LISTED)),
       ] },
       ...GROUPS.map((g) => ({ name: g as string, rows: known.filter((id) => FEATURES[id].group === g).map((id) => row(id, FEATURES[id].label, (v) => featureText(v, id))) })),
-      { name: 'Paint', rows: [row('dual', 'Dual-tone paint', (v) => (v.dualTone === undefined ? NOT_LISTED : v.dualTone ? `Option, +${rupees(v.dualTone)} ex-showroom` : 'Option, no extra cost'))] },
+      { name: 'Paint', rows: [
+        ...(models.some((c) => c.variants.some((v) => v.dualTone !== undefined)) ? [row('dual', 'Dual-tone paint', (v) => (v.dualTone === undefined ? NOT_LISTED : v.dualTone ? `Option, +${rupees(v.dualTone)} ex-showroom` : 'Option, no extra cost'))] : []),
+        ...(models.some((c) => c.variants.some((v) => v.dark)) ? [row('dark', 'Dark edition', (v) => (v.dark ? `Option, +${rupees(v.dark.ex)} ex-showroom` : carOf(v).variants.some((o) => o.dark) ? 'No' : NOT_LISTED))] : []),
+      ] },
     ]
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.join()])
@@ -55,7 +60,7 @@ export function Compare({ offerOpen, ids, setIds, basis, setBasis, link }: { off
     <section id="compare" className="compare" aria-labelledby="compare-title">
       <header className="head">
         <h2 id="compare-title">Side by side</h2>
-        <p>Compare up to three{CARS.length > 1 && ', from any car here'}.{car.model && ' The lights on each car mark what differs.'}</p>
+        <p>Compare up to three{CARS.length > 1 && ', from any car here'}.{drawn && ' The lights on each car mark what differs.'}</p>
       </header>
       <div className="slots">
         {[0, 1, 2].map((i) => i <= ids.length && (
@@ -72,7 +77,7 @@ export function Compare({ offerOpen, ids, setIds, basis, setBasis, link }: { off
         </p>
       ))}
       {cars.length > 0 && <>
-        {car.model && <Stage mode="line" className="compare-stage" cars={cars.map((v) => ({ v, marks: marks(v) }))} label={`3D likenesses of ${cars.map(name).join(', ')}, side by side`}>
+        {drawn && <Stage mode="line" className="compare-stage" cars={cars.map((v) => ({ v, marks: marks(v) }))} label={`3D likenesses of ${cars.map(name).join(', ')}, side by side`}>
           <div className="names-over" aria-hidden="true" style={cols}>{cars.map((v) => <strong key={v.id}>{title(v)}</strong>)}</div>
         </Stage>}
         <div className="table" role="table" aria-label="Comparison" style={cols}>

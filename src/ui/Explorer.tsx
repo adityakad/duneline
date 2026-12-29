@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ENGINES, FEATURES, GEARBOXES, byPrice, drivetrain, filterVariants, price, rupees, shortName, FEATURE_IDS,
+  ENGINES, FEATURES, GEARBOXES, byPrice, drivetrain, filterVariants, price, rupees, shortName, torqueOf, FEATURE_IDS,
   type FeatureId, type PriceBasis, type Variant,
 } from '../data'
 import { budgetOn } from '../choose'
@@ -126,7 +126,7 @@ export function Explorer({ basis, setBasis, filters, setFilters, picked, setPick
             <div><dt>Ex-showroom</dt><dd><Rupees value={picked.ex} /></dd></div>
             <div><dt>On-road, Bangalore</dt><dd><Rupees value={picked.road} /></dd></div>
             <div><dt>Power</dt><dd>{ENGINES[picked.engine].power}</dd></div>
-            <div><dt>Torque</dt><dd>{ENGINES[picked.engine].nm ? `${ENGINES[picked.engine].nm} Nm` : 'Not listed'}</dd></div>
+            <div><dt>Torque</dt><dd>{torqueOf(picked) ? `${torqueOf(picked)} Nm` : 'Not listed'}</dd></div>
           </dl>
           <h4>{picked.first ? 'What you get' : 'New at this trim'}</h4>
           <ul className="chips">{picked.adds.map(chip)}</ul>
@@ -135,6 +135,9 @@ export function Explorer({ basis, setBasis, filters, setFilters, picked, setPick
           )}
           {picked.disputed.length > 0 && (
             <p className="fine note"><strong>Ask the dealer.</strong> Our sources contradict each other on whether this one has: {picked.disputed.map((id) => FEATURES[id].label.toLowerCase()).join(', ')}.</p>
+          )}
+          {picked.dark && (
+            <p className="fine"><strong>Also comes as a Dark edition</strong>, for {rupees(picked.dark.ex)} more ex-showroom, or {rupees(picked.dark.road)} on-road. It changes the paint and trim; the spec sheets list no extra features.</p>
           )}
           {(picked.dualTone !== undefined || picked.note) && (
             <p className="fine">{picked.dualTone !== undefined && <>{picked.dualTone ? `Dual-tone paint adds ${rupees(picked.dualTone)} ex-showroom.` : 'Dual-tone paint is listed at no extra cost.'} {picked.dualToneRoad === undefined ? 'Its on-road cost is not listed.' : picked.dualToneRoad > 0 && `That’s ${rupees(picked.dualToneRoad)} on-road.`} </>}{picked.note}</p>

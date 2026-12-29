@@ -8,9 +8,9 @@ export interface Answers { budget: number | null; gear: Gear | null; fuel: Fuel 
 export const NO_ANSWERS: Answers = { budget: null, gear: null, fuel: null, wants: [] }
 export const MAX_WANTS = 3
 export const GEARS: Record<Gear, string> = { manual: 'Manual', auto: 'Automatic' }
-export const FUELS: Record<Fuel, string> = { petrol: 'Petrol', cng: 'CNG', hybrid: 'Hybrid' }
+export const FUELS: Record<Fuel, string> = { petrol: 'Petrol', diesel: 'Diesel', cng: 'CNG', hybrid: 'Hybrid' }
 /** The fuel in the middle of a sentence */
-const FUEL_WORD: Record<Fuel, string> = { petrol: 'petrol', cng: 'CNG', hybrid: 'hybrid' }
+const FUEL_WORD: Record<Fuel, string> = { petrol: 'petrol', diesel: 'diesel', cng: 'CNG', hybrid: 'hybrid' }
 
 const phrase = (car: CarInfo, id: FeatureId) => car.wants[id]!
 

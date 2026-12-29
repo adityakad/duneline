@@ -22,7 +22,7 @@ export function Upgrade({ from, to, setFrom, setTo, basis, setBasis, link }: {
   const engine = [
     a.engine !== b.engine || a.gearbox !== b.gearbox ? `${drivetrain(a)} becomes ${drivetrain(b)}` : null,
     u.hp ? signed(u.hp, ENGINES[b.engine].unit) : null,
-    a.engine === b.engine ? null : u.nm === null ? 'Torque change not listed' : signed(u.nm, 'Nm'),
+    a.engine === b.engine && !u.nm ? null : u.nm === null ? 'Torque change not listed' : signed(u.nm, 'Nm'),
   ].filter(Boolean)
   const nothing = !u.gains.length && !u.unconfirmed.length && !u.dropped.length && !u.changes.length && !engine.length
 

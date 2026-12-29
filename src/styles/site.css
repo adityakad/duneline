@@ -10,6 +10,7 @@
   --p10: #cc901c;
   --p13: #d93d52;
   --hyb: #1aa5a0;
+  --dsl: #7382e8;
   --pad: clamp(16px, 4vw, 64px);
   --display: 'Anybody Variable', 'Arial Black', sans-serif;
   --body: 'Instrument Sans Variable', system-ui, sans-serif;
@@ -19,6 +20,9 @@
 [data-engine='k15c'] { --engine: var(--p10); }
 [data-engine='k15'] { --engine: var(--p13); }
 [data-engine='m15h'] { --engine: var(--hyb); }
+[data-engine='s15'] { --engine: var(--p10); }
+[data-engine='s15t'] { --engine: var(--p13); }
+[data-engine='s15d'] { --engine: var(--dsl); }
 [data-engine='p13'] { --engine: var(--p13); }
 [data-engine='hyb'] { --engine: var(--hyb); }
 
@@ -287,6 +291,7 @@ details[open] summary::before { content: '−'; }
 }
 @media (max-width: 640px) {
   .hero-copy { top: 74px; }
+  .cars .maker { display: none; }
   .hero[data-car='victoris'] h1 { font-size: clamp(2.2rem, 11vw, 5rem); }
   .hero h1 { font-size: clamp(2.5rem, 12.8vw, 5rem); }
   .actions .btn { flex: 1 1 auto; padding-inline: 16px; }

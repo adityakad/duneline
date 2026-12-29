@@ -22,7 +22,7 @@ export function featureName(v: Variant, id: FeatureId): string {
   if (typeof x !== 'string') return FEATURES[id].label
   switch (id) {
     case 'airbags': case 'speakers': return x
-    case 'wheels': return x.endsWith('inch') ? `${x} wheels` : `${x} wheels`
+    case 'wheels': return x.includes(' with ') ? x.replace(' with ', ' wheels with ') : `${x} wheels`
     case 'ac': return `${x} AC`
     case 'powerSeats': return 'Powered driver’s seat'
     default: return `${x} ${FEATURES[id].label.toLowerCase()}`
