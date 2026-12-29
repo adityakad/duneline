@@ -136,8 +136,8 @@ export function Explorer({ basis, setBasis, filters, setFilters, picked, setPick
           {picked.disputed.length > 0 && (
             <p className="fine note"><strong>Ask the dealer.</strong> Our sources contradict each other on whether this one has: {picked.disputed.map((id) => FEATURES[id].label.toLowerCase()).join(', ')}.</p>
           )}
-          {picked.dark && (
-            <p className="fine"><strong>Also comes as a Dark edition</strong>, for {rupees(picked.dark.ex)} more ex-showroom, or {rupees(picked.dark.road)} on-road. It changes the paint and trim; the spec sheets list no extra features.</p>
+          {picked.edition && car.edition && (
+            <p className="fine"><strong>Also comes as a {car.edition.name} edition</strong>, for {rupees(picked.edition.ex)} more ex-showroom, or {rupees(picked.edition.road)} on-road. {car.edition.changes}</p>
           )}
           {(picked.dualTone !== undefined || picked.note) && (
             <p className="fine">{picked.dualTone !== undefined && <>{picked.dualTone ? `Dual-tone paint adds ${rupees(picked.dualTone)} ex-showroom.` : 'Dual-tone paint is listed at no extra cost.'} {picked.dualToneRoad === undefined ? 'Its on-road cost is not listed.' : picked.dualToneRoad > 0 && `That’s ${rupees(picked.dualToneRoad)} on-road.`} </>}{picked.note}</p>

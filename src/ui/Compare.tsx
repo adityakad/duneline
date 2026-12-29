@@ -42,7 +42,7 @@ export function Compare({ offerOpen, ids, setIds, basis, setBasis, link }: { off
       ...GROUPS.map((g) => ({ name: g as string, rows: known.filter((id) => FEATURES[id].group === g).map((id) => row(id, FEATURES[id].label, (v) => featureText(v, id))) })),
       { name: 'Paint', rows: [
         ...(models.some((c) => c.variants.some((v) => v.dualTone !== undefined)) ? [row('dual', 'Dual-tone paint', (v) => (v.dualTone === undefined ? NOT_LISTED : v.dualTone ? `Option, +${rupees(v.dualTone)} ex-showroom` : 'Option, no extra cost'))] : []),
-        ...(models.some((c) => c.variants.some((v) => v.dark)) ? [row('dark', 'Dark edition', (v) => (v.dark ? `Option, +${rupees(v.dark.ex)} ex-showroom` : carOf(v).variants.some((o) => o.dark) ? 'No' : NOT_LISTED))] : []),
+        ...(models.some((c) => c.edition) ? [row('edition', `${[...new Set(models.flatMap((c) => c.edition?.name ?? []))].join(' or ')} edition`, (v) => (v.edition ? `Option, +${rupees(v.edition.ex)} ex-showroom` : carOf(v).edition ? 'No' : NOT_LISTED))] : []),
       ] },
     ]
   // eslint-disable-next-line react-hooks/exhaustive-deps

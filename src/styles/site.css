@@ -23,6 +23,9 @@
 [data-engine='s15'] { --engine: var(--p10); }
 [data-engine='s15t'] { --engine: var(--p13); }
 [data-engine='s15d'] { --engine: var(--dsl); }
+[data-engine='c15'] { --engine: var(--p10); }
+[data-engine='c15t'] { --engine: var(--p13); }
+[data-engine='c15d'] { --engine: var(--dsl); }
 [data-engine='p13'] { --engine: var(--p13); }
 [data-engine='hyb'] { --engine: var(--hyb); }
 
@@ -292,6 +295,8 @@ details[open] summary::before { content: '−'; }
 @media (max-width: 640px) {
   .hero-copy { top: 74px; }
   .cars .maker { display: none; }
+  .cars { gap: 6px; }
+  .cars a { padding-inline: clamp(9px, 3.2vw, 16px); }
   .hero[data-car='victoris'] h1 { font-size: clamp(2.2rem, 11vw, 5rem); }
   .hero h1 { font-size: clamp(2.5rem, 12.8vw, 5rem); }
   .actions .btn { flex: 1 1 auto; padding-inline: 16px; }

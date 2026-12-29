@@ -51,10 +51,10 @@ Accomplished+ Diesel Automatic 21,39,000 26,81,237 Dark 21,69,000 27,18,635`
 
 test('all 36 Sierra prices, and the 23 Dark ones, match the source', () => {
   const inr = new Intl.NumberFormat('en-IN')
-  const line = (x: Variant) => `${shortName(x)} ${inr.format(x.ex)} ${inr.format(x.road)}${x.dark ? ` Dark ${inr.format(x.ex + x.dark.ex)} ${inr.format(x.road + x.dark.road)}` : ''}`
+  const line = (x: Variant) => `${shortName(x)} ${inr.format(x.ex)} ${inr.format(x.road)}${x.edition ? ` Dark ${inr.format(x.ex + x.edition.ex)} ${inr.format(x.road + x.edition.road)}` : ''}`
   assert.deepEqual(all.map(line).sort(), PRICES.split('\n').sort())
   assert.equal(all.length, 36)
-  assert.equal(all.filter((x) => x.dark).length, 23)
+  assert.equal(all.filter((x) => x.edition).length, 23)
 })
 
 test('Sierra features sit on the trims the sources give them to', () => {

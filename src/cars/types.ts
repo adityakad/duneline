@@ -1,6 +1,6 @@
 // What every car on the site has in common. Each car's facts live in their own file beside this one.
 
-export type EngineId = 'p10' | 'p13' | 'hyb' | 'k15' | 'k15c' | 'm15h' | 's15' | 's15t' | 's15d'
+export type EngineId = 'p10' | 'p13' | 'hyb' | 'k15' | 'k15c' | 'm15h' | 's15' | 's15t' | 's15d' | 'c15' | 'c15t' | 'c15d'
 export type GearboxId = 'manual' | 'dct' | 'auto'
 export type PriceBasis = 'ex' | 'road'
 export type Fuel = 'petrol' | 'diesel' | 'cng' | 'hybrid'
@@ -40,6 +40,7 @@ export const FEATURES = {
   frontSensors: { group: 'Safety', label: 'Front parking sensors' },
   adas: { group: 'Safety', label: 'Level 2 ADAS' },
   cam360: { group: 'Safety', label: '360-degree camera' },
+  dashcam: { group: 'Safety', label: 'Dashcam' },
   rearSensors: { group: 'Safety', label: 'Rear parking sensors' },
   awd: { group: 'Driving', label: 'All-wheel drive' },
   hillDescent: { group: 'Driving', label: 'Hill-descent control' },
@@ -54,6 +55,7 @@ export const FEATURES = {
   hud: { group: 'Screens and sound', label: 'Head-up display' },
   touchscreen: { group: 'Screens and sound', label: 'Touchscreen' },
   passengerScreen: { group: 'Screens and sound', label: 'Front passenger screen' },
+  rearScreen: { group: 'Screens and sound', label: 'Rear entertainment screen' },
   wirelessPhone: { group: 'Screens and sound', label: 'Wireless CarPlay and Android Auto' },
   google: { group: 'Screens and sound', label: 'Google-enabled touchscreen' },
   connected: { group: 'Screens and sound', label: 'Connected car features' },
@@ -95,8 +97,8 @@ export interface Variant {
   road: number
   /** Torque, where this gearbox gets a different figure from the engine's usual one */
   nm?: number
-  /** What the Dark edition costs over this variant. It adds paint and trim, not features. */
-  dark?: Record<PriceBasis, number>
+  /** What the car's special edition (see CarInfo.edition) costs over this variant */
+  edition?: Record<PriceBasis, number>
   /** Extra ex-showroom cost of dual-tone paint */
   dualTone?: number
   /** Extra on-road cost of dual-tone paint, where a source gives one */
@@ -128,6 +130,8 @@ export interface CarInfo {
   gearboxes: GearboxId[]
   fuels: Fuel[]
   variants: Variant[]
+  /** A special edition sold as an option on some variants: "Dark", and what it changes */
+  edition?: { name: string; changes: string }
   /** The features on offer as must-haves, and how each reads in a sentence */
   wants: Partial<Record<FeatureId, string>>
   quick: { text: string; gear?: 'manual' | 'auto'; fuel?: Fuel; wants?: FeatureId[] }[]

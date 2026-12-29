@@ -2,6 +2,7 @@
 import { DUSTER, DUSTER_ENGINES } from './cars/duster'
 import { VICTORIS, VICTORIS_ENGINES } from './cars/victoris'
 import { SIERRA, SIERRA_ENGINES } from './cars/sierra'
+import { CRETA, CRETA_ENGINES } from './cars/creta'
 import {
   FEATURE_IDS, GEARBOXES,
   type CarInfo, type Engine, type EngineId, type FeatureId, type Fuel, type GearboxId, type PriceBasis, type Variant,
@@ -10,8 +11,8 @@ import {
 export * from './cars/types'
 
 /** Every car on the site, in the order they were added */
-export const CARS: CarInfo[] = [DUSTER, VICTORIS, SIERRA]
-export const ENGINES: Record<EngineId, Engine> = { ...DUSTER_ENGINES, ...VICTORIS_ENGINES, ...SIERRA_ENGINES }
+export const CARS: CarInfo[] = [DUSTER, VICTORIS, SIERRA, CRETA]
+export const ENGINES: Record<EngineId, Engine> = { ...DUSTER_ENGINES, ...VICTORIS_ENGINES, ...SIERRA_ENGINES, ...CRETA_ENGINES }
 
 export const variantById = (car: CarInfo, id: string) => car.variants.find((v) => v.id === id)
 /** A variant of any car on the site */
