@@ -20,7 +20,7 @@ const to = car === 'duster' ? 'public/model' : `public/model/${car}`
 mkdirSync(to, { recursive: true })
 
 // The shiny panels and trim arrive dense, and are thinned here to the triangle counts set in assemble.py.
-// Counting a change of shading as an error keeps their reflections even.
+// A change of shading counts as a large error: slivers across a bend would break up the reflections.
 const goals = JSON.parse(readFileSync(`${from}/budget.json`, 'utf8'))
 
 const thin = (ratio) => (doc) => {
@@ -35,7 +35,7 @@ const thin = (ratio) => (doc) => {
       facing.getElement(i, v); extra.set(v.slice(0, 3), i * 4)
       extra[i * 4 + 3] = shade ? shade.getElement(i, v)[0] : 1
     }
-    const [less] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(index.getArray()), new Float32Array(at.getArray()), 3, extra, 4, [0.06, 0.06, 0.06, 0.01], null, Math.round(goal) * 3, 0.004)
+    const [less] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(index.getArray()), new Float32Array(at.getArray()), 3, extra, 4, [0.6, 0.6, 0.6, 0.05], null, Math.round(goal) * 3, 0.05)
     index.setArray(less)
   }
 }

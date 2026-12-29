@@ -87,7 +87,7 @@ def skin(x, y, z):
 def lining_area(x, y, z):
     """The inside of the doors, pillars and roof, cut exactly to each window."""
     d = np.maximum(0.43 - z, -0.955 - x)
-    d = np.maximum(d, np.where(z > 1.02, -(C.windscreen(x, y, z) - 0.024), -1.0))
+    d = np.maximum(d, np.where(z > 1.02, -(C.windscreen(x, y, z) + 0.022), -1.0))
     for hole in (C.side_windows, C.gate, C.rear_glass, C.sunroof):
         d = np.maximum(d, -(hole(x, y, z) - 0.003))
     return np.maximum(d, -(C.wells(x, y, z) + 0.004))
@@ -441,7 +441,7 @@ def recipes(parts, panels, look):
         f, area, _, m, k = parts['cladding'][:5]
         parts['cladding'] = (f, area, 0.0076, m, k)
         look['cladding'] = (look.get('cladding', ('plastic',))[0], 22000)
-    look['well_liner'] = ('seam', 1600)
+    look['well_liner'] = ('seam', 3000)
     if 'grille_teeth' in parts and 'grille_teeth' not in look:
         look['grille_teeth'] = ('plastic', 6000)
     # trim with crisp edges needs a finer grid than the body
@@ -459,7 +459,7 @@ def recipes(parts, panels, look):
             m, b = look.get(n) or OLD[n]
             look[n] = (m, int(b * 1.4))
     # what each big panel is thinned to
-    for n, budget in (('body_paint', 38000), ('door_front', 11000), ('door_rear', 11000), ('bonnet', 20000), ('roof_paint', 12000), ('gate_paint', 11000),
+    for n, budget in (('body_paint', 38000), ('door_front', 11000), ('door_rear', 11000), ('bonnet', 20000), ('roof_paint', 16000), ('gate_paint', 11000),
                       ('glass_front', 3000), ('glass_side', 3000), ('gate_glass', 1500), ('frame_black', 9000), ('fuel_flap', 1200)):
         if n in panels:
             old = {'glass_front': 'glass', 'glass_side': 'glass', 'gate_glass': 'glass', 'frame_black': 'gloss', 'roof_paint': 'roof'}

@@ -343,7 +343,7 @@ def cladding(x, y, z):
 def well_liner(x, y, z):
     """Dark cups behind the wheels, so you can't see into the body."""
     w = np.maximum(arch_in(x, z), 0.46 - np.abs(y))
-    return np.maximum(np.maximum(w - 0.020, -w), skin(x, y, z) + 0.010)
+    return np.maximum(np.maximum(w - 0.026, 0.005 - w), skin(x, y, z) + 0.010)
 
 
 def liner(x, y, z):
@@ -579,24 +579,64 @@ def rails(x, y, z):
     return rmax(prof, np.abs(ay - yc) - wide, 0.007)
 
 
+# The mirror, triangulated from three photos. v runs outwards along the glass, u backwards out of it.
+_pod = table([(-0.134, 1.130), (-0.143, 1.165), (-0.128, 1.207), (-0.094, 1.242), (-0.052, 1.256), (0.010, 1.252), (0.060, 1.239),
+              (0.100, 1.219), (0.122, 1.196), (0.130, 1.165), (0.125, 1.135), (0.110, 1.106), (0.075, 1.096), (0.000, 1.092), (-0.090, 1.092)],
+             [0.03, 0.06, 0.06, 0.05, 0.08, 0.3, 0.12, 0.06, 0.04, 0.04, 0.04, 0.02, 0.08, 0.3, 0.02], 0.002)
+
+
+# how far the cap reaches forward: deepest beside the door, shallow at the outer end
+_pod_deep = Curve([(-0.20, 0.150), (-0.10, 0.148), (-0.03, 0.138), (0.03, 0.114), (0.08, 0.086), (0.13, 0.068), (0.20, 0.060)], blur=0.02)
+
+
+def _pod_axes(x, y):
+    return rot(x + 0.555, y - 0.925, -25)
+
+
+def _mirror_pod(u, v, z):
+    e = np.minimum(-_pod(v, z), 0.090)
+    bowl = (np.hypot(np.maximum(0.033 - u, 0) / _pod_deep(v), 1 - e / 0.090) - 1) * 0.080
+    inner = (-0.088 - 0.44 * (0.033 - u) - v) * 0.915
+    return rmax(rmax(bowl, inner, 0.018), u - 0.033, 0.005)
+
+
+def _pod_split(v):
+    """The lower edge of the painted cap: it steps up over the indicator."""
+    return 1.136 + 0.019 * smoothstep(0.022, 0.040, v)
+
+
 def mirror(x, y, z):
-    """Right door mirror. The left one is a reflection."""
-    u, v = rot(x + 0.600, y - 0.932, -10)
-    # a rounded pod that narrows towards its outer end, cut flat behind
-    c = 0.074 - 0.014 * smoothstep(-0.02, 0.11, v)
-    w = z - (1.186 - 0.10 * np.maximum(v, 0) ** 1.0 * 0.12)
-    r = (np.abs((u - 0.002) / 0.086) ** 2.7 + np.abs(v / 0.102) ** 2.7 + np.abs(w / c) ** 2.7) ** (1 / 2.7)
-    return rmax((r - 1) * 0.062, u - 0.050, 0.008)
+    """The painted cap of the right door mirror. The left one is a reflection."""
+    u, v = _pod_axes(x, y)
+    return rmax(rmax(_mirror_pod(u, v, z), _pod_split(v) - z, 0.002), u - 0.0215, 0.002)
 
 
 def mirror_lower(x, y, z):
+    """The black half: the rim round the glass, the slot for the indicator, the underside and the foot."""
+    u, v = _pod_axes(x, y)
+    pod = _mirror_pod(u, v, z)
+    slot = np.maximum(np.maximum(np.abs(z - 1.1505) - 0.0045, 0.034 - v), -(pod + 0.006))
+    s = cut(pod + 0.0012, np.maximum(np.maximum(_pod_split(v) - 0.0012 - z, u - 0.0227), -(pod + 0.012)))
+    s = cut(s, slot)
+    s = cut(s, np.maximum(rmax(pod + 0.0125, _pod(v, z) + 0.0150, 0.004), 0.0215 - u))
+    foot = box(u + 0.066 - 0.25 * (z - 1.11), v, z, (0, -0.126, 1.110), (0.034, 0.054, 0.024), 0.012)
+    return rmin(s, foot, 0.008)
+
+
+def mirror_glass(x, y, z):
+    u, v = _pod_axes(x, y)
+    inner = (-0.088 - 0.44 * (0.033 - u) - v) * 0.915
+    return rmax(np.maximum(_pod(v, z), inner) + 0.0140, np.abs(u - 0.0225) - 0.0030, 0.001)
+
+
+def plain_mirror_lower(x, y, z):
     foot = capsule(x, y, z, (-0.640, 0.800, 1.122), (-0.622, 0.885, 1.128), 0.022)
     u, v = rot(x + 0.600, y - 0.932, -10)
     base = box(u - 0.010, v, z, (0, 0, 1.128), (0.074, 0.088, 0.018), 0.014)
     return rmin(foot, base, 0.02)
 
 
-def mirror_glass(x, y, z):
+def plain_mirror_glass(x, y, z):
     u, v = rot(x + 0.600, y - 0.932, -10)
     return box(u, v, z, (0.0460, -0.004, 1.178), (0.0085, 0.078, 0.050), 0.003)
 

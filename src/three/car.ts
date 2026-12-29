@@ -52,8 +52,8 @@ vec3 gBump(vec3 n, vec3 at, float scale, float depth) {
 const SURFACES: Record<Surface, string> = {
   plain: '', gloss: '',
   // metal flakes glint, and the colour deepens where the panel turns away
-  paint: `{ vec3 fp = floor(vCar * 480.0); float fk = 1.0 - smoothstep(0.4, 1.4, length(fwidth(vCar * 480.0)));
-    normal = normalize(normal + (vec3(gHash(fp), gHash(fp + 7.0), gHash(fp + 13.0)) - 0.5) * 0.16 * fk);
+  paint: `{ vec3 fp = floor(vCar * 1100.0); float fk = 1.0 - smoothstep(0.4, 1.4, length(fwidth(vCar * 1100.0)));
+    normal = normalize(normal + (vec3(gHash(fp), gHash(fp + 7.0), gHash(fp + 13.0)) - 0.5) * 0.10 * fk);
     diffuseColor.rgb *= mix(0.50, 1.12, pow(abs(dot(nonPerturbedNormal, normalize(vViewPosition))), 0.7)); }`,
   moulded: 'normal = gBump(normal, vCar, 900.0, 0.42);',
   leather: 'normal = gBump(normal, vCar, 520.0, 0.38);',
