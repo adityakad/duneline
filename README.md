@@ -14,7 +14,7 @@ This project isn't made, approved or sponsored by Renault or Maruti Suzuki. It u
 - **Price ladder.** Every variant as a bar, cheapest first, ex-showroom or on-road. Filter by budget, engine and gearbox.
 - **The car changes with the variant.** Steel or alloy wheels, roof rails, sunroof, fog lamps and dual-tone roof follow the feature list. Tap a feature to see where it sits.
 - **See inside.** The body turns into contour lines, like the dunes, and shows the seats, dashboard and drivetrain.
-- **Compare** up to three variants, with the differences lit up on the cars and marked in the table.
+- **Compare** up to three variants, from one car or several, with the differences lit up on the cars and marked in the table.
 - **What does ₹X more get me?** between any two variants.
 - **Shareable links.** The address remembers the variants, filters and price type. A share button on each section opens the phone's share menu, or copies the link on a computer.
 - **Countdown** for the hybrid introductory price. It disappears at 23:59 IST on 31 December 2026.

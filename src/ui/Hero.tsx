@@ -1,10 +1,7 @@
 import { CARS, rupees, variantById, type PriceBasis } from '../data'
-import { useCar } from './car'
+import { pageOf, useCar } from './car'
 import { Dunes } from './Dunes'
 import { Stage } from './Stage'
-
-/** From this car's page to another's, keeping the price type */
-const pageOf = (from: string, to: string, basis: PriceBasis) => `${from ? '../' : './'}${to}${basis === 'road' ? '?price=road' : ''}`
 
 export function Hero({ basis }: { basis: PriceBasis }) {
   const car = useCar()
@@ -14,7 +11,7 @@ export function Hero({ basis }: { basis: PriceBasis }) {
       {car.model ? <Stage mode="hero" cars={[{ v: variantById(car, car.model.hero)!, dual: car.model.dual }]} label={`A 3D likeness of the ${car.name} driving across dunes at dusk`} className="hero-stage" /> : <Dunes />}
       <div className="hero-copy">
         <nav className="cars" aria-label="Choose a car">
-          {CARS.map((c) => <a key={c.id} href={pageOf(car.path, c.path, basis)} aria-current={c.id === car.id ? 'page' : undefined}>{c.maker} {c.name}</a>)}
+          {CARS.map((c) => <a key={c.id} href={pageOf(car, c, basis)} aria-current={c.id === car.id ? 'page' : undefined}>{c.maker} {c.name}</a>)}
         </nav>
         <h1 id="title"><span>Which</span> <span>{car.name}?</span></h1>
         <p>All {car.variants.length} variants of the {car.id === 'duster' && 'new '}{car.maker} {car.name}, priced for Bangalore from {rupees(Math.min(...prices))} to {rupees(Math.max(...prices))} <span className="keep">ex-showroom</span>.</p>

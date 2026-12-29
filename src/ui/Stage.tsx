@@ -60,7 +60,7 @@ export function Stage({ mode, cars, focus = null, see = false, label, className 
       />
       {state === 'off' && (mode === 'hero'
         ? <picture><source media="(max-aspect-ratio: 1/1)" srcSet={`${root}poster${car.path && `-${car.id}`}-tall.webp`} /><img className="poster" src={`${root}poster${car.path && `-${car.id}`}.webp`} alt="" /></picture>
-        : <p className="no3d">The 3D car needs WebGL, which this browser has turned off. Prices and features still work.</p>)}
+        : <p className="no3d">The 3D picture couldn’t load. It needs WebGL and a working connection. Prices and features still work.</p>)}
       {movable && state === 'live' && (
         <div className="turners">
           <button type="button" aria-label="Turn left" onClick={() => turn(45)}>

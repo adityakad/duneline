@@ -54,7 +54,7 @@ export function App() {
         {car.variants.some((v) => v.intro) && <Offer now={now} />}
         <Choose {...{ answers, setAnswers, basis, setBasis, offerOpen }} onCompare={compareThese} onShow={show} link={link('choose')} />
         <Explorer {...{ basis, setBasis, filters, setFilters, picked, setPicked, compare, toggleCompare, offerOpen }} onStepUp={stepUp} link={link('prices')} />
-        <Compare ids={compare} setIds={setCompare} basis={basis} setBasis={setBasis} link={link('compare')} />
+        <Compare ids={compare} setIds={setCompare} basis={basis} setBasis={setBasis} link={link('compare')} offerOpen={offerOpen} />
         <Upgrade {...{ from, to, setFrom, setTo, basis, setBasis }} link={link('upgrade')} />
       </main>
       <footer className="foot">

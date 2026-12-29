@@ -1,7 +1,7 @@
 // The page's choices, to and from the web address, so a link opens on what its sender was looking at.
 // Reading is forgiving: anything a link gets wrong is ignored, and the usual starting choice is used instead.
 import { GEARS, MAX_WANTS, NO_ANSWERS, type Answers, type Gear } from './choose'
-import { variantById, type CarInfo, type EngineId, type FeatureId, type GearboxId, type PriceBasis } from './data'
+import { findVariant, variantById, type CarInfo, type EngineId, type FeatureId, type GearboxId, type PriceBasis } from './data'
 
 export interface FilterChoice { budget: number | null; engines: EngineId[]; gearboxes: GearboxId[] }
 export interface Choices extends FilterChoice {
@@ -34,8 +34,9 @@ export function readChoices(car: CarInfo, search: string): Choices {
   }
   const variant = (name: string) => variantById(car, q.get(name) ?? '')?.id
 
+  // the one choice that may hold other cars' variants
   const cars = q.get('cars')
-  const known = [...new Set((cars ?? '').split(','))].filter((id) => variantById(car, id)).slice(0, 3)
+  const known = [...new Set((cars ?? '').split(','))].filter((id) => findVariant(id)).slice(0, 3)
   // "cars=" on its own means none chosen; a list with nothing we recognise is a broken link
   const compare = known.length || cars === '' ? known : start.compare
 

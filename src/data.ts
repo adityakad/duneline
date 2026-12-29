@@ -13,6 +13,9 @@ export const CARS: CarInfo[] = [DUSTER, VICTORIS]
 export const ENGINES: Record<EngineId, Engine> = { ...DUSTER_ENGINES, ...VICTORIS_ENGINES }
 
 export const variantById = (car: CarInfo, id: string) => car.variants.find((v) => v.id === id)
+/** A variant of any car on the site */
+export const findVariant = (id: string) => CARS.flatMap((c) => c.variants).find((v) => v.id === id)
+export const carOf = (v: Variant) => CARS.find((c) => variantById(c, v.id))!
 export const fuelOf = (v: Variant): Fuel => ENGINES[v.engine].fuel
 
 /** "1.3 petrol, DCT" */
@@ -22,11 +25,22 @@ export const drivetrain = (v: Variant) =>
 /** "Evolution 1.3 DCT", short enough for a dropdown and always unique */
 export const shortName = (v: Variant) => v.short
 
+/** "Duster Evolution 1.3 DCT", for when cars are mixed */
+export const fullName = (v: Variant) => `${carOf(v).name} ${v.short}`
+
 export const price = (v: Variant, basis: PriceBasis) => (basis === 'ex' ? v.ex : v.road)
 
 /** Cheapest first. Equal ex-showroom prices are settled by the on-road price. */
 export const byPrice = (basis: PriceBasis) => (a: Variant, b: Variant) =>
   price(a, basis) - price(b, basis) || a.road - b.road
+
+/** The other car's variant most like this one: the same fuel first, then manual or not, then all-wheel drive, then the nearest price */
+export function closest(v: Variant, other: CarInfo, basis: PriceBasis): Variant {
+  const off = (o: Variant) =>
+    (fuelOf(o) === fuelOf(v) ? 0 : 4) + ((o.gearbox === 'manual') === (v.gearbox === 'manual') ? 0 : 2) + (!!o.features.awd === !!v.features.awd ? 0 : 1)
+  const gap = (o: Variant) => Math.abs(price(o, basis) - price(v, basis))
+  return [...other.variants].sort((a, b) => off(a) - off(b) || gap(a) - gap(b))[0]
+}
 
 export interface Filters {
   budget: number

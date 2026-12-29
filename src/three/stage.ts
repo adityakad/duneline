@@ -9,7 +9,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import type { CarInfo, FeatureId, Variant } from '../data'
+import { carOf, type CarInfo, type FeatureId, type Variant } from '../data'
 import { Car, GLOW, REFLECT } from './car'
 import { SKY_GLSL } from './dune'
 import { Effects, showOf, type Shot } from './fx'
@@ -25,7 +25,12 @@ interface Assets { car: Object3D; shadow: Texture }
 class Studio {
   readonly renderer: R
   readonly env: Texture
+  /** This page's own car */
   readonly assets: Promise<Assets>
+  /** Models that have arrived, and those on their way */
+  readonly models = new Map<Look, Object3D>()
+  private coming = new Map<Look, Promise<Object3D>>()
+  private gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   private views = new Set<View>()
   private last = 0
   private slow = 0
@@ -33,7 +38,7 @@ class Studio {
   dpr: number
   bloom: boolean
 
-  constructor(readonly look: Look, root: string) {
+  constructor(look: Look, private root: string) {
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
     this.renderer.toneMapping = ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 0.70
@@ -42,13 +47,23 @@ class Studio {
     this.dpr = Math.min(devicePixelRatio || 1, small() ? 1.5 : 1.75)
     this.bloom = !small()
     this.env = this.dusk()
-    const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     this.assets = Promise.all([
-      gltf.loadAsync(`${root}${look.folder}${small() ? 'car-lite' : 'car'}.glb`),
+      this.model(look),
       new TextureLoader().loadAsync(`${root}${look.folder}shadow.png`),
-    ]).then(([g, shadow]) => ({ car: g.scene, shadow }))
+    ]).then(([car, shadow]) => ({ car, shadow }))
     requestAnimationFrame(this.tick)
     document.addEventListener('visibilitychange', () => { this.last = 0 })
+  }
+
+  /** A car's model, fetched once. A failed fetch is forgotten, so the next ask tries again. */
+  model(look: Look) {
+    let p = this.coming.get(look)
+    if (!p) {
+      p = this.gltf.loadAsync(`${this.root}${look.folder}${small() ? 'car-lite' : 'car'}.glb`).then((g) => { this.models.set(look, g.scene); return g.scene })
+      p.catch(() => this.coming.delete(look))
+      this.coming.set(look, p)
+    }
+    return p
   }
 
   /** What the paint reflects: the same dusk, plus a wide soft light on the shaded side */
@@ -110,13 +125,16 @@ class Studio {
 }
 
 let studio: Studio | null | undefined
-/** Each page has one car, so its first caller decides which model is loaded */
+/** The page's own car is loaded first; others follow when a comparison needs them */
 export function getStudio(car: CarInfo, root: string) {
   if (studio !== undefined) return studio
   try { studio = new Studio(lookOf(car.id), root) } catch { studio = null }
   if (import.meta.env.DEV) Object.assign(window, { studio })
   return studio
 }
+
+interface Shown { v: Variant; dual?: boolean; marks?: FeatureId[] }
+const look = (s: Shown) => lookOf(carOf(s.v).id)
 
 export type Mode = 'hero' | 'single' | 'line'
 
@@ -153,7 +171,8 @@ export class View {
   private speed = 0
   private pointer = new Vector2()
   private off: (() => void)[] = []
-  private source: Object3D | null = null
+  private list: Shown[] = []
+  private gone = false
 
   constructor(private studio: Studio, private canvas: HTMLCanvasElement, private mode: Mode, private onReady?: () => void) {
     this.ctx = canvas.getContext('2d', { alpha: false })!
@@ -168,9 +187,8 @@ export class View {
     studio.add(this)
   }
 
-  private begin({ car, shadow }: Assets) {
-    if (this.world) return
-    this.source = car
+  private begin({ shadow }: Assets) {
+    if (this.world || this.gone) return
     this.world = new World({ drive: this.mode === 'hero', dust: this.mode === 'hero' ? (small() ? 1100 : 4200) : small() ? 260 : 800, shadow, cars: [new Vector3(0, 0, 1)] })
     this.scene.add(...this.world.scene.children)
     this.scene.environment = this.studio.env
@@ -192,41 +210,61 @@ export class View {
   private when(f: () => void) { this.ready ? f() : this.waiting.push(f) }
 
   /** Show these variants, left to right */
-  setCars(list: { v: Variant; dual?: boolean; marks?: FeatureId[] }[]) {
+  setCars(list: Shown[]) {
+    this.list = list
     this.when(() => {
-      const first = this.cars.length === 0
-      while (this.cars.length > list.length) {
-        const c = this.cars.pop()!
-        this.fx.pop()!.clear()
-        c.root.removeFromParent()
-        c.dispose()
-      }
-      while (this.cars.length < list.length) {
-        const c = new Car(this.source!, this.studio.env, this.studio.look)
-        this.cars.push(c)
-        this.fx.push(new Effects(c))
-        this.scene.add(c.root)
-        if (!still()) c.arrive()
-      }
-      const gap = 3.1, turn = MathUtils.degToRad(LINE_AZ)
-      list.forEach(({ v, dual, marks }, i) => {
-        const c = this.cars[i]
-        c.become(v, !!dual, still())
-        if (this.mode === 'line') {
-          const k = i - (list.length - 1) / 2
-          // each car stands to the right of the last, as the camera sees it
-          c.root.position.set(k * gap * Math.sin(turn), 0, k * gap * -Math.cos(turn))
-          this.fx[i].mark(marks ?? [], GLOW[v.engine])
-        }
-      })
-      this.world.setCars(this.cars.map((c) => new Vector3(c.root.position.x, c.root.position.z, 1)))
-      if (this.mode === 'line') {
-        this.shot = { az: LINE_AZ, el: 11, dist: 8, at: [0, 0.62, 0] }
-        this.fitLine()
-        if (first) this.snapCamera()
-      }
-      this.touch()
+      const missing = [...new Set(list.map(look))].filter((l) => !this.studio.models.has(l))
+      if (!missing.length) return this.place(list)
+      // the cars already here stay until the new one arrives, unless the choice has changed again by then
+      const current = () => !this.gone && this.list === list
+      Promise.all(missing.map((l) => this.studio.model(l))).then(
+        () => { if (current()) this.place(list) },
+        () => { if (current()) this.canvas.dispatchEvent(new CustomEvent('failed')) },
+      )
     })
+  }
+
+  private place(list: Shown[]) {
+    this.onReady?.() // the picture is back, if an earlier model had failed to load
+    const first = this.cars.length === 0
+    while (this.cars.length > list.length) {
+      this.discard(this.cars.length - 1)
+      this.cars.pop()
+      this.fx.pop()
+    }
+    list.forEach((s, i) => {
+      const l = look(s)
+      if (this.cars[i]?.look === l) return
+      if (this.cars[i]) this.discard(i)
+      const c = (this.cars[i] = new Car(this.studio.models.get(l)!, this.studio.env, l))
+      this.fx[i] = new Effects(c)
+      this.scene.add(c.root)
+      if (!still()) c.arrive()
+    })
+    const gap = 3.1, turn = MathUtils.degToRad(LINE_AZ)
+    list.forEach(({ v, dual, marks }, i) => {
+      const c = this.cars[i]
+      c.become(v, !!dual, still())
+      if (this.mode === 'line') {
+        const k = i - (list.length - 1) / 2
+        // each car stands to the right of the last, as the camera sees it
+        c.root.position.set(k * gap * Math.sin(turn), 0, k * gap * -Math.cos(turn))
+        this.fx[i].mark(marks ?? [], GLOW[v.engine])
+      }
+    })
+    this.world.setCars(this.cars.map((c) => new Vector3(c.root.position.x, c.root.position.z, 1)))
+    if (this.mode === 'line') {
+      this.shot = { az: LINE_AZ, el: 11, dist: 8, at: [0, 0.62, 0] }
+      this.fitLine()
+      if (first) this.snapCamera()
+    }
+    this.touch()
+  }
+
+  private discard(i: number) {
+    this.fx[i].clear()
+    this.cars[i].root.removeFromParent()
+    this.cars[i].dispose()
   }
 
   private fitLine() {
@@ -244,7 +282,7 @@ export class View {
       if (!c) return
       const see = this.fx[0].focus(id, c.variant ? GLOW[c.variant.engine] : 0xffc27a)
       c.goal.see = this.see || see ? 1 : 0
-      this.shot = showOf(this.studio.look, id)?.shot ?? (this.mode === 'hero' ? HERO : REST)
+      this.shot = showOf(c.look, id)?.shot ?? (this.mode === 'hero' ? HERO : REST)
       this.user = { az: 0, el: 0 }
       this.touch()
     })
@@ -254,7 +292,7 @@ export class View {
     this.see = on
     this.when(() => {
       const c = this.cars[0]
-      if (c) c.goal.see = on || showOf(this.studio.look, this.focusId)?.see ? 1 : 0
+      if (c) c.goal.see = on || showOf(c.look, this.focusId)?.see ? 1 : 0
       this.touch()
     })
   }
@@ -387,6 +425,7 @@ export class View {
   }
 
   dispose() {
+    this.gone = true
     this.studio.remove(this)
     this.seenIO.disconnect()
     this.sizeIO.disconnect()

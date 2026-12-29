@@ -1,4 +1,4 @@
-import { FEATURES, rupees, shortName, type FeatureId, type PriceBasis, type Variant } from '../data'
+import { CARS, FEATURES, price, rupees, shortName, type CarInfo, type FeatureId, type PriceBasis, type Variant } from '../data'
 import { useCar } from './car'
 import { useCount } from './hooks'
 
@@ -85,19 +85,25 @@ export function BasisToggle({ value, onChange, name }: { value: PriceBasis; onCh
   )
 }
 
-export function VariantSelect({ id, label, value, onChange, basis, empty, taken = [] }: {
+export function VariantSelect({ id, label, value, onChange, basis, empty, taken = [], all }: {
   id: string; label: string; value: string; onChange: (id: string) => void; basis: PriceBasis; empty?: string; taken?: string[]
+  /** Offer every car's variants, this page's first */
+  all?: boolean
 }) {
+  const car = useCar()
+  const options = (of: CarInfo) => of.variants.map((v) => (
+    <option key={v.id} value={v.id} disabled={taken.includes(v.id)}>
+      {shortName(v)}, {rupees(price(v, basis))}
+    </option>
+  ))
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         {empty && <option value="">{empty}</option>}
-        {useCar().variants.map((v) => (
-          <option key={v.id} value={v.id} disabled={taken.includes(v.id)}>
-            {shortName(v)}, {rupees(basis === 'ex' ? v.ex : v.road)}
-          </option>
-        ))}
+        {all
+          ? [car, ...CARS.filter((c) => c !== car)].map((c) => <optgroup key={c.id} label={`${c.maker} ${c.name}`}>{options(c)}</optgroup>)
+          : options(car)}
       </select>
     </div>
   )
