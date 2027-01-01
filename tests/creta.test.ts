@@ -113,5 +113,5 @@ test('the closest Creta to another car, and back, keeps manual or automatic', ()
 
 test('one car’s special edition is never named on another', () => {
   for (const c of CARS) for (const x of c.variants) assert.ok(!x.edition || c.edition, x.id)
-  assert.deepEqual(CARS.map((c) => c.edition?.name), [undefined, undefined, 'Dark', 'Knight'])
+  assert.deepEqual(CARS.map((c) => c.edition?.name), [undefined, undefined, 'Dark', 'Knight', undefined])
 })

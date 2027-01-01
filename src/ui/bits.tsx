@@ -24,7 +24,10 @@ export function featureName(v: Variant, id: FeatureId): string {
     case 'airbags': case 'speakers': return x
     case 'wheels': return x.includes(' with ') ? x.replace(' with ', ' wheels with ') : `${x} wheels`
     case 'ac': return `${x} AC`
-    case 'powerSeats': return 'Powered driver’s seat'
+    case 'powerSeats': return x.replace('Driver’s seat', 'Powered driver’s seat').replace(' only', '')
+    case 'adas': return `${x} ADAS`
+    case 'leatherette': return `${x} seats`
+    case 'keyless': return x
     default: return `${x} ${FEATURES[id].label.toLowerCase()}`
   }
 }

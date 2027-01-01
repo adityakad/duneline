@@ -26,6 +26,9 @@
 [data-engine='c15'] { --engine: var(--p10); }
 [data-engine='c15t'] { --engine: var(--p13); }
 [data-engine='c15d'] { --engine: var(--dsl); }
+[data-engine='g15'] { --engine: var(--p10); }
+[data-engine='g15t'] { --engine: var(--p13); }
+[data-engine='g15d'] { --engine: var(--dsl); }
 [data-engine='p13'] { --engine: var(--p13); }
 [data-engine='hyb'] { --engine: var(--hyb); }
 

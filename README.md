@@ -1,12 +1,12 @@
 # Duneline
 
-An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. It covers the Renault Duster (14 variants), the Maruti Victoris (21), the Tata Sierra (36) and the Hyundai Creta (23). Each has a 3D car you can turn, open up and see through. More cars are added one at a time.
+An unofficial guide to choosing a car variant in Bangalore. It compares every variant on price and features. It covers the Renault Duster (14 variants), the Maruti Victoris (21), the Tata Sierra (36), the Hyundai Creta (23) and the Kia Seltos (38). Each has a 3D car you can turn, open up and see through, except the Seltos, whose 3D car comes next. More cars are added one at a time.
 
 **Live site: https://adityakad.github.io/duneline/**
 
 ![The Duster driving across dunes at dusk, under the headline "Which Duster?"](docs/desktop.jpg)
 
-This project isn't made, approved or sponsored by Renault, Maruti Suzuki, Tata Motors or Hyundai. It uses none of their logos, photos or model files.
+This project isn't made, approved or sponsored by Renault, Maruti Suzuki, Tata Motors, Hyundai or Kia. It uses none of their logos, photos or model files.
 
 ## What it does
 
@@ -19,7 +19,7 @@ This project isn't made, approved or sponsored by Renault, Maruti Suzuki, Tata M
 - **Shareable links.** The address remembers the variants, filters and price type. A share button on each section opens the phone's share menu, or copies the link on a computer.
 - **Countdown** for the hybrid introductory price. It disappears at 23:59 IST on 31 December 2026.
 
-Anything the sources don't mention says "Not listed". It never says "No" unless a source does. Where sources contradict each other it says "Sources differ"; the dealer checklists for the [Victoris](docs/victoris-dealer-checklist.md), [Sierra](docs/sierra-dealer-checklist.md) and [Creta](docs/creta-dealer-checklist.md) hold both sides.
+Anything the sources don't mention says "Not listed". It never says "No" unless a source does. Where sources contradict each other it says "Sources differ"; the dealer checklists for the [Victoris](docs/victoris-dealer-checklist.md), [Sierra](docs/sierra-dealer-checklist.md), [Creta](docs/creta-dealer-checklist.md) and [Seltos](docs/seltos-dealer-checklist.md) hold both sides.
 
 ## Run it
 

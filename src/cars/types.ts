@@ -1,6 +1,6 @@
 // What every car on the site has in common. Each car's facts live in their own file beside this one.
 
-export type EngineId = 'p10' | 'p13' | 'hyb' | 'k15' | 'k15c' | 'm15h' | 's15' | 's15t' | 's15d' | 'c15' | 'c15t' | 'c15d'
+export type EngineId = 'p10' | 'p13' | 'hyb' | 'k15' | 'k15c' | 'm15h' | 's15' | 's15t' | 's15d' | 'c15' | 'c15t' | 'c15d' | 'g15' | 'g15t' | 'g15d'
 export type GearboxId = 'manual' | 'dct' | 'auto'
 export type PriceBasis = 'ex' | 'road'
 export type Fuel = 'petrol' | 'diesel' | 'cng' | 'hybrid'
