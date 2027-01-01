@@ -200,7 +200,7 @@ export const SIERRA: CarInfo = {
     ['CarDekho: Dark edition', 'https://www.cardekho.com/news/general/2026-tata-sierra-dark-edition-launched-sierra-finally-enters-the-dark-theme-club-36681.htm'],
     ['Autocar India: January 2027 price rise', 'https://www.autocarindia.com/car-news/tata-car-prices-to-rise-by-up-to-rs-35000-from-january-2027-441615'],
   ],
-  checked: 'Prices checked on 29 Dec 2026. On-road prices are estimates; confirm with a dealer. Tata has announced increases of up to ₹35,000 across its cars from January 2027, and hasn’t said how much each Sierra goes up.',
+  checked: 'Prices checked on 1 Jan 2027, before any January price list was out. On-road prices are estimates; confirm with a dealer. Tata has announced increases of up to ₹35,000 across its cars from January 2027, and hasn’t said how much each Sierra goes up.',
   about: [
     'This is an unofficial guide. It isn’t made, approved or sponsored by Tata Motors. Tata and Sierra are names that belong to their owner. It covers the petrol and diesel Sierra, not the Sierra EV.',
     'The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Tata colour. The wheel covers on Smart+ L and Pure are a plain stand-in, because our sources don’t show the real ones, and the 18-inch wheel borrows the 19-inch design. Other small details may differ too, so go by the feature lists. The parts you see inside are a simple diagram.',

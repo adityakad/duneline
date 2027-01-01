@@ -165,7 +165,7 @@ export const VICTORIS: CarInfo = {
     ['91Wheels: features by variant', 'https://www.91wheels.com/news/maruti-victoris-variant-wise-features-panoramic-sunroof-adas-more'],
     ['Autocar India: January 2027 price rise', 'https://www.autocarindia.com/car-news/maruti-to-hike-prices-by-up-to-rs-30000-in-january-2027-441599'],
   ],
-  checked: 'Prices checked on 29 Dec 2026. On-road prices are estimates; confirm with a dealer. Maruti Suzuki has announced increases of up to ₹30,000 on some models from January 2027, and hasn’t said whether the Victoris is one of them.',
+  checked: 'Prices checked on 1 Jan 2027, before any January price list was out. On-road prices are estimates; confirm with a dealer. Maruti Suzuki has announced increases of up to ₹30,000 on some models from January 2027, and hasn’t said whether the Victoris is one of them.',
   about: [
     'This is an unofficial guide. It isn’t made, approved or sponsored by Maruti Suzuki. Maruti Suzuki and Victoris are names that belong to their owner.',
     'The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Maruti Suzuki colour. The wheel covers on LXi and VXi are a plain stand-in, because our sources don’t show the real ones. Other small details may differ too, so go by the feature lists. The parts you see inside are a simple diagram.',
