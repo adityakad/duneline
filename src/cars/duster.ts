@@ -183,7 +183,7 @@ export const DUSTER: CarInfo = {
     ['Autocar India: hybrid launch', 'https://www.autocarindia.com/car-news/renault-duster-hybrid-launched-at-rs-1699-lakh-441073'],
     ['MotorBeam: January 2027 price rise', 'https://www.motorbeam.com/renault-car-price-hike-january-2027/'],
   ],
-  checked: 'Prices checked on 24 Dec 2026. On-road prices are estimates; confirm with a dealer. Renault has announced increases of up to 3.5% from January 2027.',
+  checked: 'Prices checked on 1 Jan 2027, before any January price list was out. On-road prices are estimates; confirm with a dealer. Renault has announced increases of up to 3.5% from January 2027. It hasn’t published new prices yet, including what the hybrids cost now that their introductory offer has ended.',
   about: [
     'This is an unofficial guide. It isn’t made, approved or sponsored by Renault. Renault and Duster are names that belong to their owner.',
     'The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Renault colour. Small details may differ from the car you see at a dealer, so go by the feature lists. The parts you see inside are a simple diagram.',

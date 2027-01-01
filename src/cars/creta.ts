@@ -174,7 +174,7 @@ export const CRETA: CarInfo = {
     ['Autocar India: January 2027 price rise', 'https://www.autocarindia.com/car-news/hyundai-to-hike-prices-by-up-to-rs-30000-in-january-2027-441568'],
     ['CarDekho: the new Creta expected in 2027', 'https://www.cardekho.com/hyundai/creta-2027'],
   ],
-  checked: 'Prices checked on 29 Dec 2026. On-road prices are estimates; confirm with a dealer. Hyundai has announced increases of up to ₹30,000 across its cars from January 2027, and hasn’t said how much each Creta goes up. A new-generation Creta is expected during 2027; Hyundai hasn’t given a date.',
+  checked: 'Prices checked on 1 Jan 2027, before any January price list was out. On-road prices are estimates; confirm with a dealer. Hyundai has announced increases of up to ₹30,000 across its cars from January 2027, and hasn’t said how much each Creta goes up. A new-generation Creta is expected during 2027; Hyundai hasn’t given a date.',
   about: [
     'This is an unofficial guide. It isn’t made, approved or sponsored by Hyundai. Hyundai and Creta are names that belong to their owner. It covers the petrol and diesel Creta, not the Creta Electric or the Creta N Line.',
     'The Knight edition and dual-tone paint are options on some of these variants, so they aren’t counted separately. The King Lounge is, because it adds a rear screen. Hyundai calls the petrol automatic an “iVT”.',

@@ -66,4 +66,4 @@ The prices appear before the 3D loads. Phones get a lighter model. With reduced 
 
 ## Sources
 
-Duster prices were checked on 24 December 2026 and Victoris, Sierra and Creta prices on 29 December 2026. On-road prices are estimates. The sources are linked at the bottom of the page.
+All prices were checked on 1 January 2027, before any January price list was out. On-road prices are estimates. The sources are linked at the bottom of the page.
