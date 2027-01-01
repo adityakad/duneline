@@ -31,7 +31,7 @@ export interface Dress {
   handles: Finish
   frames: 'silver' | 'satin' | 'grey' | 'black'
 }
-type Finish = 'paint' | 'roof' | 'black'
+export type Finish = 'paint' | 'roof' | 'black' | 'chrome'
 
 const DUSTER: Look = {
   folder: 'model/', front: -1.3285, rear: 1.3285, track: 0.785, hub: 0.35,
@@ -119,7 +119,39 @@ const SIERRA: Look = {
   },
 }
 
-const LOOKS: Record<string, Look | undefined> = { duster: DUSTER, victoris: VICTORIS, sierra: SIERRA }
+const CRETA: Look = {
+  folder: 'model/creta/', front: -1.305, rear: 1.305, track: 0.776, hub: 0.34,
+  plates: { front: [-2.2192, 0.56], rear: [2.0732, 0.897, -0.2] },
+  wheels: ['tyre16', 'tyre17', 'tyre18', 'wheel_cover16', 'wheel_alloy17', 'wheel_facets17', 'wheel_alloy18', 'wheel_facets18'],
+  own: {
+    wheel_alloy17: 'steel_black', wheel_alloy18: 'steel_black', wheel_facets17: 'machined', wheel_facets18: 'machined', wheel_cover16: 'alloy',
+    grille_bright: 'grille', roof_arc: 'frames', sill_trim: 'frames',
+  },
+  // from RushLane's photos of the E, SX and King: the E has wheel covers, dark grille bars, and no rails, aerial fin or rear wiper
+  dress: ({ trim, features: f }) => {
+    const wheels = String(f.wheels), size = wheels.slice(0, 2), plain = ['e', 'ex', 'ex-o'].includes(trim), led = String(f.headlamps).startsWith('LED'), bare = trim === 'e'
+    return {
+      parts: { rails: !plain, drl: led, sill_trim: !bare, grille_bright: !plain, fin: !bare, rear_wiper: !bare, mirror_lamp: !bare, mirror_lamp_l: !bare },
+      wheels: [`tyre${size}`, ...(wheels.includes('covers') ? ['wheel_cover16'] : [`wheel_alloy${size}`, `wheel_facets${size}`])],
+      trim: 'roof', mirrors: 'paint', handles: plain ? 'paint' : 'chrome', frames: trim === 'king-lounge' ? 'black' : 'silver',
+    }
+  },
+  plate: ({ name, engine, gearbox }) => `${name} ${engine === 'c15d' ? 'DIESEL' : engine === 'c15t' ? 'TURBO' : gearbox === 'auto' ? 'IVT' : 'PETROL'}`.toUpperCase(),
+  shows: {
+    rearCamera: { shot: { az: 28, el: 24, dist: 6.2, at: [1.9, 0.6, 0] }, fx: [{ kind: 'pulse', at: [[2.10, 0.985, 0]], size: 0.16 }, { kind: 'fan', at: [2.2, 0.5, 0], turn: 0, spread: 110, reach: 3.0 }] },
+    cam360: { shot: { az: 130, el: 46, dist: 8.4, at: [0, 0.4, 0] }, fx: [{ kind: 'pulse', at: [[-2.18, 0.75, 0], [2.10, 0.985, 0], [-0.62, 1.12, 0.97], [-0.62, 1.12, -0.97]], size: 0.17 }, { kind: 'fan', at: [0, 0.06, 0], turn: 0, spread: 360, reach: 3.7 }] },
+    connected: { shot: { az: 48, el: 20, dist: 6, at: [1.1, 1.3, 0] }, fx: [{ kind: 'waves', at: [[1.4, 1.64, 0]], size: 0.9 }] },
+    keyless: { shot: { az: 112, el: 10, dist: 4.4, at: [0, 0.9, 0.5] }, fx: [{ kind: 'waves', at: [[0.055, 0.993, 0.88]], size: 0.55 }, { kind: 'glow', parts: ['handles'] }] },
+    // the headlamps are the squares in the bumper; the strip above them is the daytime light
+    headlamps: { shot: { az: 158, el: 8, dist: 4.6, at: [-2.0, 0.75, 0] }, move: { lamps: 3 }, fx: [{ kind: 'glow', parts: ['fog_lamps'] }, { kind: 'pulse', at: [[-2.02, 0.69, 0.72], [-2.02, 0.69, -0.72]], size: 0.2 }] },
+    dashcam: { shot: { az: 156, el: 20, dist: 4.4, at: [-0.7, 1.2, 0] }, fx: [{ kind: 'pulse', at: [[-0.47, 1.43, 0]], size: 0.15 }, { kind: 'fan', at: [-0.6, 1.3, 0], turn: 180, spread: 70, reach: 2.6 }] },
+    // our sources don't say where the rear screen is mounted, so this shows the seats it's for
+    rearScreen: { shot: { az: 126, el: 28, dist: 4.1, at: [0.6, 0.9, 0] }, see: true, fx: [{ kind: 'glow', parts: ['seats_rear'] }] },
+    powerSeats: { shot: { az: 232, el: 20, dist: 3.4, at: [0.1, 0.85, 0] }, see: true, fx: [{ kind: 'pulse', at: [[0, 0.6, -0.62]], size: 0.15 }] },
+  },
+}
+
+const LOOKS: Record<string, Look | undefined> = { duster: DUSTER, victoris: VICTORIS, sierra: SIERRA, creta: CRETA }
 
 export const lookOf = (id: string): Look => {
   const look = LOOKS[id]

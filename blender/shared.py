@@ -414,7 +414,8 @@ def recipes(parts, panels, look):
     ys = (0.6, 0.96) if _side > 0 else (-0.96, -0.6)
     sheet('fuel_flap', 0, flap_area, ((fx.min() - 0.03, ys[0], fz.min() - 0.03), (fx.max() + 0.03, ys[1], fz.max() + 0.03)), 0.0070, 0.006, 'paint', 900, False)
 
-    sheet('lining', -0.030, lining_area, ((-1.02, 0, 0.40), (2.12, 0.94, 1.70)), 0.0140, 0.027, 'lining', 9000)
+    sink, fold = getattr(C, 'LINING', (-0.030, 0.027))  # how deep it sits, and how far its edge folds back out
+    sheet('lining', sink, lining_area, ((-1.02, 0, 0.40), (2.12, 0.94, 1.70)), 0.0140, fold, 'lining', 9000)
     sheet('baffle', -0.066, baffle_area, ((-2.20, 0, 0.32), (-1.70, 0.76, 0.98)), 0.0160, 0, 'seam', 500)
     sheet('frit', -0.0070, frit_area, ((-1.14, 0, 1.10), (0.08, 0.82, 1.62)), 0.0090, 0, 'mask', 2600)
     sheet('gate_frit', -0.0092, gate_frit_area, ((1.56, 0, 1.14), (2.20, 0.70, 1.60)), 0.0090, 0, 'mask', 1200)

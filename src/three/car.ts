@@ -4,11 +4,11 @@ import {
   Vector3, type Material, type Texture, type WebGLProgramParametersWithUniforms,
 } from 'three'
 import { ENGINES, type Variant } from '../data'
-import type { Look } from './looks'
+import type { Finish, Look } from './looks'
 
 /** The paint shows the engine, matching the bars. It isn't one of the maker's colours. */
-export const PAINT: Record<string, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b, k15: 0xa80e16, k15c: 0xb8720c, m15h: 0x0b7f7b, s15: 0xb8720c, s15t: 0xa80e16, s15d: 0x2c3fa3 }
-export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da, k15: 0xff6a6f, k15c: 0xffc05a, m15h: 0x5fe3da, s15: 0xffc05a, s15t: 0xff6a6f, s15d: 0x8c9bff }
+export const PAINT: Record<string, number> = { p10: 0xb8720c, p13: 0xa80e16, hyb: 0x0b7f7b, k15: 0xa80e16, k15c: 0xb8720c, m15h: 0x0b7f7b, s15: 0xb8720c, s15t: 0xa80e16, s15d: 0x2c3fa3, c15: 0xb8720c, c15t: 0xa80e16, c15d: 0x2c3fa3 }
+export const GLOW: Record<string, number> = { p10: 0xffc05a, p13: 0xff6a6f, hyb: 0x5fe3da, k15: 0xff6a6f, k15c: 0xffc05a, m15h: 0x5fe3da, s15: 0xffc05a, s15t: 0xff6a6f, s15d: 0x8c9bff, c15: 0xffc05a, c15t: 0xff6a6f, c15d: 0x8c9bff }
 
 /** Parts redrawn as glowing contour lines in the see-through view */
 const SHELL = new Set([
@@ -23,7 +23,7 @@ const LININGS: [string, Color, Color][] = [
   ['seat_mid', new Color(0x1b1922), new Color(0x5e5368)],
   ['dash', new Color(0x1d1b23), new Color(0x6d6279)],
 ]
-const SOLID = new Set(['seat', 'seat_mid', 'accent', 'dash', 'drive', 'hybrid', 'gas', 'rubber', 'steel_black', 'alloy_dark', 'rim', 'disc'])
+const SOLID = new Set(['seat', 'seat_mid', 'accent', 'dash', 'drive', 'hybrid', 'gas', 'rubber', 'steel_black', 'alloy_dark', 'rim', 'machined', 'disc'])
 
 /** Parts that change with the variant, so they need a material to themselves */
 const OWN: Record<string, string> = {
@@ -236,6 +236,7 @@ export class Car {
     const make: Record<string, () => Material> = {
       paint: coat, roof: coat, mirrorcap: coat, trim: coat, handles: coat,
       rail: satin, frames: satin, silver: satin,
+      grille: () => std(0x8a8d94, 0.9, 0.24),
       plastic: () => std(0x2b2b2e, 0, 0.56, {}, 'moulded'),
       gloss: () => phys(0x060608, 0, 0.16, { envMapIntensity: 0.8 }),
       letters: () => std(0xe4e2e4, 0.6, 0.28, { emissive: 0xffe9d2, emissiveIntensity: 0.10 }),
@@ -251,6 +252,7 @@ export class Car {
       rubber: () => std(0x161617, 0, 0.74, {}, 'rubber'),
       steel_black: () => std(0x1d1d20, 0.5, 0.34),
       rim: () => std(0xcfd2d8, 1, 0.20),
+      machined: () => std(0xdcdee3, 0.6, 0.30),
       alloy: () => std(0xcfd2d8, 1, 0.20),
       alloy_dark: () => std(0x5b5a60, 1, 0.24),
       disc: () => std(0x9a9ca2, 1, 0.30, {}, 'turned'),
@@ -360,9 +362,9 @@ export class Car {
       m.color.copy(c)
       m.metalness = metal
     }
-    const finish = (n: string, as: 'paint' | 'roof' | 'black') => {
+    const finish = (n: string, as: Finish) => {
       const black = as === 'black' || (as === 'roof' && dual)
-      set(n, black ? dark : this.paintNow, black ? 0 : METAL)
+      set(n, as === 'chrome' ? new Color(0xc9ccd2) : black ? dark : this.paintNow, as === 'chrome' ? 1 : black ? 0 : METAL)
     }
     finish('roof', 'roof')
     finish('mirrorcap', dress.mirrors)

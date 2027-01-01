@@ -125,7 +125,7 @@ export const CRETA: CarInfo = {
   maker: 'Hyundai',
   name: 'Creta',
   path: 'creta/',
-  model: null,
+  model: { hero: 'creta-king-c15t-dct' },
   engines: ['c15', 'c15t', 'c15d'],
   gearboxes: ['manual', 'dct', 'auto'],
   fuels: ['petrol', 'diesel'],
@@ -177,6 +177,7 @@ export const CRETA: CarInfo = {
   checked: 'Prices checked on 1 Jan 2027, before any January price list was out. On-road prices are estimates; confirm with a dealer. Hyundai has announced increases of up to ₹30,000 across its cars from January 2027, and hasn’t said how much each Creta goes up. A new-generation Creta is expected during 2027; Hyundai hasn’t given a date.',
   about: [
     'This is an unofficial guide. It isn’t made, approved or sponsored by Hyundai. Hyundai and Creta are names that belong to their owner. It covers the petrol and diesel Creta, not the Creta Electric or the Creta N Line.',
+    'The 3D car is a hand-built likeness, not an official model. Its paint shows the engine and isn’t a Hyundai colour, and the maker’s badge is left off. It was matched to photos of the E, SX and King, so trim details on the others may differ. Go by the feature lists. The parts you see inside are a simple diagram.',
     'The Knight edition and dual-tone paint are options on some of these variants, so they aren’t counted separately. The King Lounge is, because it adds a rear screen. Hyundai calls the petrol automatic an “iVT”.',
     'In April 2026 Hyundai moved several features down to cheaper trims as a “Summer Edition”. The lists here include them. A car built before that may have fewer, so check the one you’re offered.',
     '“Sources differ” means the sources we checked contradict each other, so ask a dealer before you count on that feature.',
